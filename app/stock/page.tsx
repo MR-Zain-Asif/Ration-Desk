@@ -8,9 +8,9 @@ import {
   ITEMS,
   LARGE_PACKAGE,
   SMALL_PACKAGE,
+  type DeskData,
   type Item,
 } from "@/lib/ration-desk";
-import { loadDeskData, saveDeskData } from "@/lib/storage";
 
 export default function StockPage() {
   const [item, setItem] = useState<string>(ITEMS[0]);
@@ -23,33 +23,63 @@ export default function StockPage() {
     daal: 0,
   });
   const [lowItems, setLowItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    const desk = createRationDesk(loadDeskData());
-    setStock(desk.getStock());
-    setLowItems(desk.getLowStockItems());
+    async function load() {
+      try {
+        const res = await fetch("/api/desk");
+        const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
+        if (json.ok && json.data) {
+          const desk = createRationDesk(json.data);
+          setStock(desk.getStock());
+          setLowItems(desk.getLowStockItems());
+        } else if (json.error) {
+          setMessage({ type: "error", text: json.error });
+        }
+      } catch {
+        setMessage({ type: "error", text: "Could not load stock from database." });
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedQty = quantity.trim() === "" ? Number.NaN : Number(quantity);
+    if (submitting) return;
+    setSubmitting(true);
 
-    const desk = createRationDesk(loadDeskData());
-    const result = desk.addStock(item, parsedQty);
-    if (!result.ok) {
-      setMessage({ type: "error", text: result.error });
-      return;
+    try {
+      const parsedQty = quantity.trim() === "" ? Number.NaN : Number(quantity);
+      const res = await fetch("/api/stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item, quantity: parsedQty }),
+      });
+      const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
+
+      if (!json.ok || !json.data) {
+        setMessage({ type: "error", text: json.error ?? "Failed to add stock." });
+        return;
+      }
+
+      const desk = createRationDesk(json.data);
+      setStock(desk.getStock());
+      setLowItems(desk.getLowStockItems());
+      setMessage({
+        type: "success",
+        text: `Added ${parsedQty} ${ITEM_UNITS[item as Item]} of ${item}.`,
+      });
+      setQuantity("");
+    } catch {
+      setMessage({ type: "error", text: "Network error while saving stock." });
+    } finally {
+      setSubmitting(false);
     }
-
-    saveDeskData(desk.getData());
-    setStock(desk.getStock());
-    setLowItems(desk.getLowStockItems());
-    setMessage({
-      type: "success",
-      text: `Added ${parsedQty} ${ITEM_UNITS[item as Item]} of ${item}.`,
-    });
-    setQuantity("");
   }
 
   return (
@@ -58,7 +88,7 @@ export default function StockPage() {
       <h1>Stock</h1>
       <p>Track the 5 ration items and restock before items run low.</p>
 
-      {lowItems.length > 0 && (
+      {!loading && lowItems.length > 0 && (
         <div
           role="alert"
           style={{
@@ -111,6 +141,7 @@ export default function StockPage() {
 
         <button
           type="submit"
+          disabled={submitting}
           style={{
             padding: "10px 16px",
             backgroundColor: "#124e78",
@@ -118,10 +149,10 @@ export default function StockPage() {
             border: "none",
             borderRadius: "6px",
             fontWeight: 600,
-            cursor: "pointer",
+            cursor: submitting ? "wait" : "pointer",
           }}
         >
-          Add stock
+          {submitting ? "Saving..." : "Add stock"}
         </button>
       </form>
 
@@ -142,24 +173,28 @@ export default function StockPage() {
       )}
 
       <h2>Current stock</h2>
-      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
-        <thead>
-          <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-            <th style={{ padding: "8px" }}>Item</th>
-            <th style={{ padding: "8px" }}>Amount</th>
-            <th style={{ padding: "8px" }}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ITEMS.map((itemKey) => (
-            <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
-              <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
-              <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
-              <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
+      {loading ? (
+        <p>Loading stock...</p>
+      ) : (
+        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
+          <thead>
+            <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
+              <th style={{ padding: "8px" }}>Item</th>
+              <th style={{ padding: "8px" }}>Amount</th>
+              <th style={{ padding: "8px" }}>Unit</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ITEMS.map((itemKey) => (
+              <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
+                <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
+                <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
+                <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <h2>Package sizes</h2>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>

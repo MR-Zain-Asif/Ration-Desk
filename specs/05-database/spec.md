@@ -1,7 +1,7 @@
 # Spec: Store desk data in a shared cloud database
 
 - Feature: 05 Database (Optional Level 2)
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
