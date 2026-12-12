@@ -157,6 +157,26 @@ export default function Home() {
             </p>
           </Link>
         </div>
+
+        <h2 className="section-title">Volunteer &amp; Supervisor Role Guide</h2>
+        <div className="form-grid-2">
+          <div className="card">
+            <span className="badge badge-ok">Volunteer</span>
+            <h3 style={{ margin: "10px 0 6px", fontSize: "16px" }}>Daily Desk Operations</h3>
+            <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)" }}>
+              Register families, enter bulk stock boxes, distribute monthly ration slips, and
+              export monthly CSV reports.
+            </p>
+          </div>
+          <div className="card">
+            <span className="badge badge-info">Supervisor</span>
+            <h3 style={{ margin: "10px 0 6px", fontSize: "16px" }}>Approvals &amp; Oversight</h3>
+            <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)" }}>
+              Includes all volunteer actions plus server-verified approval of borderline{" "}
+              <strong>review</strong> families into eligible status.
+            </p>
+          </div>
+        </div>
       </main>
     </>
   );

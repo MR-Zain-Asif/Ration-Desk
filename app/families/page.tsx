@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
+import { getFamilyMonthSlipMap } from "@/lib/distribution-helpers";
 import {
   AREAS,
   createRationDesk,
@@ -20,6 +21,11 @@ function formatStatusLabel(status: Status): string {
   return status;
 }
 
+function getCurrentMonthIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
 function getStatusBadgeClass(status: Status): string {
   if (status === "eligible") return "badge badge-ok";
   if (status === "review") return "badge badge-warn";
@@ -34,6 +40,7 @@ export default function FamiliesPage() {
   const [members, setMembers] = useState("");
   const [income, setIncome] = useState("");
   const [families, setFamilies] = useState<Family[]>([]);
+  const [monthSlipMap, setMonthSlipMap] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [areaFilter, setAreaFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -61,6 +68,7 @@ export default function FamiliesPage() {
         if (json.ok && json.data) {
           const desk = createRationDesk(json.data);
           setFamilies(getStoredFamilies(desk.getData()));
+          setMonthSlipMap(getFamilyMonthSlipMap(json.data, getCurrentMonthIso()));
         } else if (json.error) {
           setMessage({ type: "error", text: json.error });
         }
@@ -107,6 +115,7 @@ export default function FamiliesPage() {
       }
 
       setFamilies(getStoredFamilies(json.data));
+      setMonthSlipMap(getFamilyMonthSlipMap(json.data, getCurrentMonthIso()));
       setMessage({
         type: "success",
         text: `Family registered. Eligibility status: ${formatStatusLabel(json.status)}.`,
@@ -146,6 +155,7 @@ export default function FamiliesPage() {
       }
 
       setFamilies(getStoredFamilies(json.data));
+      setMonthSlipMap(getFamilyMonthSlipMap(json.data, getCurrentMonthIso()));
       setMessage({
         type: "success",
         text: `Family approved as eligible by ${json.approvedBy}.`,
@@ -320,48 +330,69 @@ export default function FamiliesPage() {
                     <th>Area</th>
                     <th>Members</th>
                     <th>Status</th>
+                    <th>This month</th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((family) => (
-                    <tr key={family.cnic}>
-                      <td><strong>{family.name}</strong></td>
-                      <td>{maskCnic(family.cnic)}</td>
-                      <td>{family.area}</td>
-                      <td>{family.members}</td>
-                      <td>
-                        <span className={getStatusBadgeClass(family.status)}>
-                          {formatStatusLabel(family.status)}
-                        </span>
-                      </td>
-                      <td>
-                        {family.approvedBy ? (
-                          <span>
-                            Approved by {family.approvedBy}{" "}
-                            <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
-                              Give Ration →
-                            </Link>
+                  {filtered.map((family) => {
+                    const monthSlip = monthSlipMap[family.cnic];
+                    return (
+                      <tr key={family.cnic}>
+                        <td><strong>{family.name}</strong></td>
+                        <td>{maskCnic(family.cnic)}</td>
+                        <td>{family.area}</td>
+                        <td>{family.members}</td>
+                        <td>
+                          <span className={getStatusBadgeClass(family.status)}>
+                            {formatStatusLabel(family.status)}
                           </span>
-                        ) : family.status === "eligible" ? (
-                          <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
-                            Give Ration →
-                          </Link>
-                        ) : family.status === "review" && role === "supervisor" ? (
-                          <button
-                            type="button"
-                            disabled={approvingCnic === family.cnic}
-                            onClick={() => handleApprove(family.cnic)}
-                            className="btn btn-success btn-sm"
-                          >
-                            {approvingCnic === family.cnic ? "Approving..." : "Approve"}
-                          </button>
-                        ) : (
-                          <span>—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          {monthSlip ? (
+                            <span className="badge badge-info">{monthSlip}</span>
+                          ) : (
+                            <span style={{ color: "var(--muted)", fontSize: "13px" }}>
+                              Not served
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {family.approvedBy ? (
+                            <span>
+                              Approved by {family.approvedBy}{" "}
+                              {!monthSlip && (
+                                <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                                  Give Ration →
+                                </Link>
+                              )}
+                            </span>
+                          ) : family.status === "eligible" ? (
+                            monthSlip ? (
+                              <span style={{ color: "var(--success)", fontSize: "13px" }}>
+                                Done
+                              </span>
+                            ) : (
+                              <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                                Give Ration →
+                              </Link>
+                            )
+                          ) : family.status === "review" && role === "supervisor" ? (
+                            <button
+                              type="button"
+                              disabled={approvingCnic === family.cnic}
+                              onClick={() => handleApprove(family.cnic)}
+                              className="btn btn-success btn-sm"
+                            >
+                              {approvingCnic === family.cnic ? "Approving..." : "Approve"}
+                            </button>
+                          ) : (
+                            <span>—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

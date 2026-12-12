@@ -1,7 +1,7 @@
 # Spec: Bulk multi-item stock boxes and volunteer workflow tools
 
 - Feature: 12 Bulk Stock & Volunteer Tools
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

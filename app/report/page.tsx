@@ -23,6 +23,7 @@ export default function ReportPage() {
   const [month, setMonth] = useState(getCurrentMonthIso);
   const [savedData, setSavedData] = useState<DeskData | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [copiedUnserved, setCopiedUnserved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,6 +58,19 @@ export default function ReportPage() {
     link.download = `ration-report-${month}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleCopyUnserved() {
+    const lines = report.notServed.map((cnic) => {
+      const f = desk.getFamily(cnic);
+      return `${f ? f.name : "Unknown"} | ${maskCnic(cnic)} | ${f ? f.area : "—"}`;
+    });
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedUnserved(true);
+    } catch {
+      setCopiedUnserved(false);
+    }
   }
 
   return (
@@ -180,9 +194,28 @@ export default function ReportPage() {
               </table>
             </div>
 
-            <h2 className="section-title">
-              Eligible families not served ({report.notServed.length})
-            </h2>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
+              <h2 className="section-title">
+                Eligible families not served ({report.notServed.length})
+              </h2>
+              {report.notServed.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCopyUnserved}
+                  className="btn btn-outline btn-sm"
+                >
+                  {copiedUnserved ? "Copied list!" : "Copy Unserved List"}
+                </button>
+              )}
+            </div>
             {report.notServed.length === 0 ? (
               <p className="page-subtitle">
                 All eligible families have been served in {month} (or none registered yet).

@@ -6,6 +6,7 @@ import {
   buildDistributionHistoryCsv,
   filterPickerFamilies,
   getPackageReadiness,
+  getTodayDistributionStats,
   getUnservedEligibleFamilies,
 } from "@/lib/distribution-helpers";
 import {
@@ -99,6 +100,7 @@ export default function DistributionPage() {
   const desk = createRationDesk(deskData);
   const selectedMonth = date.slice(0, 7);
   const unservedEligible = getUnservedEligibleFamilies(deskData, selectedMonth);
+  const todayStats = getTodayDistributionStats(deskData, getTodayLocalIso());
   const filteredPicker = filterPickerFamilies(unservedEligible, cnic);
   const selectedFamily = desk.getFamily(cnic.trim());
   const readiness =
@@ -191,6 +193,23 @@ export default function DistributionPage() {
             <strong>{selectedMonth}</strong>, or type a CNIC directly.
           </p>
         </div>
+
+        {!loading && (
+          <div className="stats-grid no-print" style={{ maxWidth: "560px", marginTop: 0 }}>
+            <div className="stat-card">
+              <span className="stat-label">Slips issued today</span>
+              <strong className="stat-value">{todayStats.totalToday}</strong>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Small packages today</span>
+              <strong className="stat-value">{todayStats.smallToday}</strong>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Large packages today</span>
+              <strong className="stat-value">{todayStats.largeToday}</strong>
+            </div>
+          </div>
+        )}
 
         {!loading && lowItems.length > 0 && (
           <div role="alert" className="alert alert-warn no-print">

@@ -182,22 +182,66 @@ export function getAreaCoverageSummary(
 }
 
 export function getPresetBundleQuantities(
-  _kind: "small" | "large",
-  _count: number
+  kind: "small" | "large",
+  count: number
 ): Record<Item, number> {
-  throw new Error("Not built yet");
+  const base = kind === "small" ? SMALL_PACKAGE : LARGE_PACKAGE;
+  return {
+    flour: base.flour * count,
+    rice: base.rice * count,
+    sugar: base.sugar * count,
+    oil: base.oil * count,
+    daal: base.daal * count,
+  };
 }
 
 export function getFamilyMonthSlipMap(
-  _data: DeskData | undefined,
-  _month: string
+  data: DeskData | undefined,
+  month: string
 ): Record<string, string> {
-  throw new Error("Not built yet");
+  const map: Record<string, string> = {};
+  if (!data || typeof data !== "object" || !("distributions" in data)) {
+    return map;
+  }
+  const raw = (data as { distributions?: unknown }).distributions;
+  if (!Array.isArray(raw)) {
+    return map;
+  }
+
+  for (const dist of raw as Array<{ slip: string; cnic: string; date: string }>) {
+    if (typeof dist.date === "string" && dist.date.slice(0, 7) === month) {
+      map[dist.cnic] = dist.slip;
+    }
+  }
+  return map;
 }
 
 export function getTodayDistributionStats(
-  _data: DeskData | undefined,
-  _todayIso: string
+  data: DeskData | undefined,
+  todayIso: string
 ): { totalToday: number; smallToday: number; largeToday: number } {
-  throw new Error("Not built yet");
+  if (!data || typeof data !== "object" || !("distributions" in data)) {
+    return { totalToday: 0, smallToday: 0, largeToday: 0 };
+  }
+  const raw = (data as { distributions?: unknown }).distributions;
+  if (!Array.isArray(raw)) {
+    return { totalToday: 0, smallToday: 0, largeToday: 0 };
+  }
+
+  let totalToday = 0;
+  let smallToday = 0;
+  let largeToday = 0;
+
+  for (const dist of raw as Array<{ date: string; package: Record<Item, number> }>) {
+    if (dist.date === todayIso) {
+      totalToday += 1;
+      if ((dist.package?.flour ?? 0) >= 20) {
+        largeToday += 1;
+      } else {
+        smallToday += 1;
+      }
+    }
+  }
+
+  return { totalToday, smallToday, largeToday };
 }
