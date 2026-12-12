@@ -308,8 +308,40 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: true, slip, package: { ...pkg } };
     },
 
-    getMonthlyReport(): MonthlyReport {
-      throw new Error("Not built yet");
+    getMonthlyReport(month: string): MonthlyReport {
+      const byArea: Record<Area, number> = {
+        "Naya Nazimabad": 0,
+        Orangi: 0,
+        Korangi: 0,
+        Lyari: 0,
+        Malir: 0,
+      };
+      const stockUsed = createEmptyStock();
+      const servedCnics = new Set<string>();
+      let familiesServed = 0;
+
+      for (const dist of state.distributions) {
+        if (dist.date.slice(0, 7) !== month) {
+          continue;
+        }
+        familiesServed += 1;
+        servedCnics.add(dist.cnic);
+
+        const family = state.families.find((entry) => entry.cnic === dist.cnic);
+        if (family && (AREAS as readonly string[]).includes(family.area)) {
+          byArea[family.area as Area] += 1;
+        }
+
+        for (const item of ITEMS) {
+          stockUsed[item] += dist.package[item];
+        }
+      }
+
+      const notServed = state.families
+        .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+        .map((family) => family.cnic);
+
+      return { familiesServed, byArea, stockUsed, notServed };
     },
 
     getData(): DeskData {
