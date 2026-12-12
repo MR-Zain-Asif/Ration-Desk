@@ -61,3 +61,16 @@ export function getPackageReadiness(
     })),
   };
 }
+
+export function getReviewFamilies(
+  _data: DeskData | undefined
+): Array<Family & { incomePerPerson: number }> {
+  throw new Error("Not built yet");
+}
+
+export function getPackageCapacity(_stock: Record<Item, number>): {
+  small: number;
+  large: number;
+} {
+  throw new Error("Not built yet");
+}
