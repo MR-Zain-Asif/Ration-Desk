@@ -27,15 +27,27 @@ export default function FamiliesPage() {
   const [members, setMembers] = useState("");
   const [income, setIncome] = useState("");
   const [families, setFamilies] = useState<Family[]>([]);
+  const [role, setRole] = useState<"supervisor" | "volunteer">("volunteer");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [approvingCnic, setApprovingCnic] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch("/api/desk");
-        const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
+        const [deskRes, meRes] = await Promise.all([fetch("/api/desk"), fetch("/api/auth/me")]);
+        if (meRes.ok) {
+          const meJson = (await meRes.json()) as {
+            ok: boolean;
+            user?: { role: "supervisor" | "volunteer" };
+          };
+          if (meJson.ok && meJson.user) {
+            setRole(meJson.user.role);
+          }
+        }
+
+        const json = (await deskRes.json()) as { ok: boolean; data?: DeskData; error?: string };
         if (json.ok && json.data) {
           const desk = createRationDesk(json.data);
           setFamilies(getStoredFamilies(desk.getData()));
@@ -99,6 +111,39 @@ export default function FamiliesPage() {
       setMessage({ type: "error", text: "Network error while saving family." });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleApprove(targetCnic: string) {
+    if (approvingCnic) return;
+    setApprovingCnic(targetCnic);
+    try {
+      const res = await fetch("/api/families/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cnic: targetCnic }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        approvedBy?: string;
+        data?: DeskData;
+        error?: string;
+      };
+
+      if (!json.ok || !json.data) {
+        setMessage({ type: "error", text: json.error ?? "Could not approve family." });
+        return;
+      }
+
+      setFamilies(getStoredFamilies(json.data));
+      setMessage({
+        type: "success",
+        text: `Family approved as eligible by ${json.approvedBy}.`,
+      });
+    } catch {
+      setMessage({ type: "error", text: "Network error while approving family." });
+    } finally {
+      setApprovingCnic(null);
     }
   }
 
@@ -243,6 +288,7 @@ export default function FamiliesPage() {
               <th style={{ padding: "8px" }}>Area</th>
               <th style={{ padding: "8px" }}>Members</th>
               <th style={{ padding: "8px" }}>Status</th>
+              <th style={{ padding: "8px" }}>Approval</th>
             </tr>
           </thead>
           <tbody>
@@ -253,6 +299,29 @@ export default function FamiliesPage() {
                 <td style={{ padding: "8px" }}>{family.area}</td>
                 <td style={{ padding: "8px" }}>{family.members}</td>
                 <td style={{ padding: "8px" }}>{formatStatusLabel(family.status)}</td>
+                <td style={{ padding: "8px" }}>
+                  {family.approvedBy ? (
+                    <span>Approved by {family.approvedBy}</span>
+                  ) : family.status === "review" && role === "supervisor" ? (
+                    <button
+                      type="button"
+                      disabled={approvingCnic === family.cnic}
+                      onClick={() => handleApprove(family.cnic)}
+                      style={{
+                        padding: "6px 12px",
+                        backgroundColor: "#1b5e20",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {approvingCnic === family.cnic ? "Approving..." : "Approve"}
+                    </button>
+                  ) : (
+                    <span>—</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -58,7 +58,7 @@ export type FamilyInput = {
   income: number; // monthly income of the whole family, in rupees
 };
 
-export type Family = FamilyInput & { status: Status };
+export type Family = FamilyInput & { status: Status; approvedBy?: string };
 
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
@@ -83,6 +83,7 @@ export type RationDesk = {
   distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }>; // date like "2026-12-14"
   getMonthlyReport(month: string): MonthlyReport; // month like "2026-12"
   getData(): DeskData;
+  approveFamily?(cnic: string, approvedBy: string): Result<{ status: Status; approvedBy: string }>;
 };
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
@@ -346,6 +347,28 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
     getData(): DeskData {
       return cloneDeskData(state);
+    },
+
+    approveFamily(cnic: string, approvedBy: string): Result<{ status: Status; approvedBy: string }> {
+      const approver = typeof approvedBy === "string" ? approvedBy.trim() : "";
+      if (!approver) {
+        return { ok: false, error: "Supervisor identity is required." };
+      }
+
+      const family = state.families.find((entry) => entry.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "Family is not registered." };
+      }
+      if (family.status === "eligible") {
+        return { ok: false, error: "Family is already eligible." };
+      }
+      if (family.status !== "review") {
+        return { ok: false, error: "Only families under review can be approved." };
+      }
+
+      family.status = "eligible";
+      family.approvedBy = approver;
+      return { ok: true, status: "eligible", approvedBy: approver };
     },
   };
 }
