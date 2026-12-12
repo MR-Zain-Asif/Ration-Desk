@@ -1,7 +1,7 @@
 # Spec: Distribute monthly ration and issue slip numbers
 
 - Feature: 03 Distribution day
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
