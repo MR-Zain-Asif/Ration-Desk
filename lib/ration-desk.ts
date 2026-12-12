@@ -121,6 +121,30 @@ function createEmptyStock(): Record<Item, number> {
   return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
 }
 
+function isValidIsoDate(date: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) {
+    return false;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() + 1 === month &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function formatSlip(num: number): string {
+  return `SLIP-${String(num).padStart(4, "0")}`;
+}
+
+function getPackageForMembers(members: number): Record<Item, number> {
+  return members <= 4 ? { ...SMALL_PACKAGE } : { ...LARGE_PACKAGE };
+}
+
 function cloneDeskData(saved?: DeskData): StoredDeskData {
   const raw = (saved && typeof saved === "object" ? saved : {}) as Partial<StoredDeskData>;
   const families = Array.isArray(raw.families)
@@ -237,8 +261,51 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return ITEMS.filter((item) => state.stock[item] < LOW_STOCK_THRESHOLDS[item]);
     },
 
-    distribute(): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+    distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      if (typeof date !== "string" || !isValidIsoDate(date)) {
+        return { ok: false, error: "Date must be a valid YYYY-MM-DD date." };
+      }
+
+      const family = state.families.find((entry) => entry.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "Family is not registered." };
+      }
+
+      if (family.status === "review") {
+        return { ok: false, error: "Family is under review and cannot receive ration yet." };
+      }
+      if (family.status !== "eligible") {
+        return { ok: false, error: "Family is not eligible for ration." };
+      }
+
+      const monthKey = date.slice(0, 7);
+      const alreadyServed = state.distributions.some(
+        (dist) => dist.cnic === cnic && dist.date.slice(0, 7) === monthKey
+      );
+      if (alreadyServed) {
+        return { ok: false, error: "Family already received ration this month." };
+      }
+
+      const pkg = getPackageForMembers(family.members);
+      const hasEnoughStock = ITEMS.every((item) => state.stock[item] >= pkg[item]);
+      if (!hasEnoughStock) {
+        return { ok: false, error: "Not enough stock for this package." };
+      }
+
+      for (const item of ITEMS) {
+        state.stock[item] -= pkg[item];
+      }
+      state.lastSlip += 1;
+      const slip = formatSlip(state.lastSlip);
+
+      state.distributions.push({
+        slip,
+        cnic,
+        date,
+        package: { ...pkg },
+      });
+
+      return { ok: true, slip, package: { ...pkg } };
     },
 
     getMonthlyReport(): MonthlyReport {
