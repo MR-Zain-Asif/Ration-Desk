@@ -4,7 +4,7 @@
 
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 
-- [ ] 1 (A1, A2, A3, A4, A5, A6, A7): Write failing unit tests `A1-a` through `A7-a` in `tests/06-login.test.ts` for `canApprove`, `getUserRole`, `approveFamily`, and server 401/403 authorization guards | Files: `tests/06-login.test.ts` | Done when: `npm test` runs `tests/06-login.test.ts` and the new auth/role tests fail
+- [x] 1 (A1, A2, A3, A4, A5, A6, A7): Write failing unit tests `A1-a` through `A7-a` in `tests/06-login.test.ts` for `canApprove`, `getUserRole`, `approveFamily`, and server 401/403 authorization guards | Files: `tests/06-login.test.ts` | Done when: `npm test` runs `tests/06-login.test.ts` and the new auth/role tests fail
 - [ ] 2 (A3, A4, A7): Implement pure `parseSupervisorEmails`, `canApprove`, `getUserRole`, and `authorizeApprovalRequest` helpers in `lib/auth-rules.ts` | Files: `lib/auth-rules.ts` | Done when: tests `A2-a`, `A3-a`, `A4-a`, and `A7-a` pass in `npm test`
 - [ ] 3 (A5, A6): Implement `approveFamily(cnic, approvedBy)` in `lib/ration-desk.ts` (preserving all existing function signatures) and `approveFamilyInDb` in `lib/db.ts` | Files: `lib/ration-desk.ts`, `lib/db.ts` | Done when: all tests in `tests/06-login.test.ts` and all earlier `01`–`05` test suites pass
 - [ ] 4 (A1, A2): Install `@supabase/ssr`, update `.env.example` with `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPERVISOR_EMAILS`, and build lazy browser/server auth clients plus `middleware.ts` route protection | Files: `package.json`, `package-lock.json`, `.env.example`, `lib/supabase-auth.ts`, `middleware.ts` | Done when: signed-out visits to `/`, `/families`, `/stock`, `/distribution`, and `/report` redirect to `/login`
