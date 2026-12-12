@@ -1,7 +1,7 @@
 # Spec: Supervisor review queue, approve-to-distribute workflow, and stock capacity
 
 - Feature: 09 Review Queue & Desk Workflow
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

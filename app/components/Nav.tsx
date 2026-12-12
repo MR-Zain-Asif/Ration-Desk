@@ -8,6 +8,7 @@ import { authClient } from "@/lib/neon-auth-client";
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/families", label: "Families" },
+  { href: "/review", label: "Review Queue" },
   { href: "/stock", label: "Stock" },
   { href: "/distribution", label: "Distribution" },
   { href: "/report", label: "Monthly Report" },

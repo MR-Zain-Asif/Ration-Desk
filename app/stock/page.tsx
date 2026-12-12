@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
+import { getPackageCapacity } from "@/lib/distribution-helpers";
 import {
   createRationDesk,
   ITEM_UNITS,
@@ -174,6 +175,24 @@ export default function StockPage() {
       )}
 
       <h2>Current stock</h2>
+      {!loading && (() => {
+        const capacity = getPackageCapacity(stock);
+        return (
+          <div
+            style={{
+              padding: "10px 14px",
+              marginBottom: "12px",
+              borderRadius: "6px",
+              border: "1px solid #d7dce3",
+              backgroundColor: "#f8fafc",
+              display: "inline-block",
+            }}
+          >
+            <strong>Ready to distribute:</strong> {capacity.small} Small packages or{" "}
+            {capacity.large} Large packages
+          </div>
+        );
+      })()}
       {loading ? (
         <p>Loading stock...</p>
       ) : (

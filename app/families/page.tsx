@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import {
@@ -361,7 +362,16 @@ export default function FamiliesPage() {
                   <td style={{ padding: "8px" }}>{formatStatusLabel(family.status)}</td>
                   <td style={{ padding: "8px" }}>
                     {family.approvedBy ? (
-                      <span>Approved by {family.approvedBy}</span>
+                      <span>
+                        Approved by {family.approvedBy}{" "}
+                        <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                          Give Ration →
+                        </Link>
+                      </span>
+                    ) : family.status === "eligible" ? (
+                      <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                        Give Ration →
+                      </Link>
                     ) : family.status === "review" && role === "supervisor" ? (
                       <button
                         type="button"

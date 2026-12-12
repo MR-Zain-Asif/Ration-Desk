@@ -69,6 +69,11 @@ export default function DistributionPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const queryCnic = new URLSearchParams(window.location.search).get("cnic");
+    if (queryCnic) {
+      setCnic(queryCnic);
+    }
+
     async function load() {
       try {
         const res = await fetch("/api/desk");

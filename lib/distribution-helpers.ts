@@ -63,14 +63,32 @@ export function getPackageReadiness(
 }
 
 export function getReviewFamilies(
-  _data: DeskData | undefined
+  data: DeskData | undefined
 ): Array<Family & { incomePerPerson: number }> {
-  throw new Error("Not built yet");
+  if (!data || typeof data !== "object" || !("families" in data)) {
+    return [];
+  }
+  const raw = (data as { families?: unknown }).families;
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  return (raw as Family[])
+    .filter((family) => family.status === "review")
+    .map((family) => ({
+      ...family,
+      incomePerPerson: Math.round((family.income / family.members) * 100) / 100,
+    }));
 }
 
-export function getPackageCapacity(_stock: Record<Item, number>): {
+export function getPackageCapacity(stock: Record<Item, number>): {
   small: number;
   large: number;
 } {
-  throw new Error("Not built yet");
+  const smallCounts = ITEMS.map((item) => Math.floor(stock[item] / SMALL_PACKAGE[item]));
+  const largeCounts = ITEMS.map((item) => Math.floor(stock[item] / LARGE_PACKAGE[item]));
+  return {
+    small: Math.min(...smallCounts),
+    large: Math.min(...largeCounts),
+  };
 }
