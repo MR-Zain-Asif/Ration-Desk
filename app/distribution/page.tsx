@@ -3,6 +3,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import {
+  filterPickerFamilies,
+  getPackageReadiness,
+  getUnservedEligibleFamilies,
+} from "@/lib/distribution-helpers";
+import {
   createRationDesk,
   ITEM_UNITS,
   ITEMS,
@@ -47,6 +52,7 @@ function getTodayLocalIso(): string {
 export default function DistributionPage() {
   const [cnic, setCnic] = useState("");
   const [date, setDate] = useState(getTodayLocalIso);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [stock, setStock] = useState<Record<Item, number>>({
     flour: 0,
     rice: 0,
@@ -57,6 +63,7 @@ export default function DistributionPage() {
   const [lowItems, setLowItems] = useState<Item[]>([]);
   const [deskData, setDeskData] = useState<DeskData | undefined>(undefined);
   const [slip, setSlip] = useState<IssuedSlip | null>(null);
+  const [copiedSlip, setCopiedSlip] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -83,10 +90,21 @@ export default function DistributionPage() {
     load();
   }, []);
 
+  const desk = createRationDesk(deskData);
+  const selectedMonth = date.slice(0, 7);
+  const unservedEligible = getUnservedEligibleFamilies(deskData, selectedMonth);
+  const filteredPicker = filterPickerFamilies(unservedEligible, cnic);
+  const selectedFamily = desk.getFamily(cnic.trim());
+  const readiness =
+    selectedFamily && selectedFamily.status === "eligible"
+      ? getPackageReadiness(selectedFamily.members, stock)
+      : null;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
+    setPickerOpen(false);
 
     try {
       const cleanCnic = cnic.trim();
@@ -110,11 +128,12 @@ export default function DistributionPage() {
       }
 
       setDeskData(json.data);
-      const desk = createRationDesk(json.data);
-      const family = desk.getFamily(cleanCnic);
-      setStock(desk.getStock());
-      setLowItems(desk.getLowStockItems());
+      const updatedDesk = createRationDesk(json.data);
+      const family = updatedDesk.getFamily(cleanCnic);
+      setStock(updatedDesk.getStock());
+      setLowItems(updatedDesk.getLowStockItems());
       setError(null);
+      setCopiedSlip(false);
 
       if (family) {
         setSlip({
@@ -135,11 +154,23 @@ export default function DistributionPage() {
     }
   }
 
+  async function handleCopySlip(slipNumber: string) {
+    try {
+      await navigator.clipboard.writeText(slipNumber);
+      setCopiedSlip(true);
+    } catch {
+      setCopiedSlip(false);
+    }
+  }
+
   return (
     <main>
       <Nav />
       <h1>Distribution day</h1>
-      <p>Give a registered eligible family its monthly ration and issue a slip number.</p>
+      <p>
+        Click the CNIC box to pick an unserved eligible family for{" "}
+        <strong>{selectedMonth}</strong>, or type a CNIC directly.
+      </p>
 
       {!loading && lowItems.length > 0 && (
         <div
@@ -163,23 +194,113 @@ export default function DistributionPage() {
         style={{
           display: "grid",
           gap: "12px",
-          maxWidth: "420px",
+          maxWidth: "480px",
           padding: "16px",
           border: "1px solid #d7dce3",
           borderRadius: "8px",
-          marginBottom: "24px",
+          marginBottom: "20px",
         }}
       >
-        <label style={{ display: "grid", gap: "4px" }}>
-          <span>Family CNIC</span>
+        <div style={{ position: "relative", display: "grid", gap: "4px" }}>
+          <label htmlFor="dist-cnic">
+            Family CNIC ({unservedEligible.length} unserved eligible in {selectedMonth})
+          </label>
           <input
+            id="dist-cnic"
             type="text"
+            autoComplete="off"
             value={cnic}
-            onChange={(e) => setCnic(e.target.value)}
-            placeholder="42101-1234567-1"
+            onFocus={() => setPickerOpen(true)}
+            onBlur={() => setPickerOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setPickerOpen(false);
+            }}
+            onChange={(e) => {
+              setCnic(e.target.value);
+              setPickerOpen(true);
+            }}
+            placeholder="Click to choose or type 42101-1234567-1"
             style={{ padding: "8px" }}
           />
-        </label>
+
+          {pickerOpen && !loading && (
+            <div
+              role="listbox"
+              aria-label="Unserved eligible families"
+              style={{
+                position: "absolute",
+                top: "100%",
+                left: 0,
+                right: 0,
+                zIndex: 20,
+                marginTop: "4px",
+                maxHeight: "240px",
+                overflowY: "auto",
+                backgroundColor: "#ffffff",
+                border: "1px solid #b8c4d0",
+                borderRadius: "6px",
+                boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+              }}
+            >
+              {unservedEligible.length === 0 ? (
+                <div style={{ padding: "10px 12px", color: "#52606d", fontSize: "14px" }}>
+                  All eligible families have already received ration this month.
+                </div>
+              ) : filteredPicker.length === 0 ? (
+                <div style={{ padding: "10px 12px", color: "#52606d", fontSize: "14px" }}>
+                  No matching unserved eligible family.
+                </div>
+              ) : (
+                filteredPicker.map((family) => {
+                  const pkgLabel = family.members <= 4 ? "Small" : "Large";
+                  return (
+                    <button
+                      key={family.cnic}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setCnic(family.cnic);
+                        setPickerOpen(false);
+                      }}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "10px 12px",
+                        border: "none",
+                        borderBottom: "1px solid #eef2f6",
+                        backgroundColor: "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span>
+                        <strong>{family.name}</strong> · {maskCnic(family.cnic)}
+                        <br />
+                        <small style={{ color: "#52606d" }}>
+                          {family.area} · {family.members} members
+                        </small>
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          padding: "2px 8px",
+                          borderRadius: "12px",
+                          backgroundColor: "#e6f0f8",
+                          color: "#124e78",
+                        }}
+                      >
+                        {pkgLabel}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
 
         <label style={{ display: "grid", gap: "4px" }}>
           <span>Date</span>
@@ -208,6 +329,36 @@ export default function DistributionPage() {
         </button>
       </form>
 
+      {readiness && selectedFamily && (
+        <section
+          aria-label="Package readiness preview"
+          style={{
+            padding: "12px 16px",
+            marginBottom: "20px",
+            borderRadius: "8px",
+            border: "1px solid #d7dce3",
+            backgroundColor: "#f8fafc",
+            maxWidth: "480px",
+          }}
+        >
+          <strong>
+            Preview for {selectedFamily.name} ({maskCnic(selectedFamily.cnic)}) —{" "}
+            {readiness.size} package
+          </strong>
+          <ul style={{ marginBottom: 0 }}>
+            {readiness.items.map((row) => (
+              <li
+                key={row.item}
+                style={{ color: row.short ? "#b42318" : "#1c2430", fontWeight: row.short ? 600 : 400 }}
+              >
+                {row.item}: need {row.needed} {ITEM_UNITS[row.item]} (in stock: {row.available})
+                {row.short ? " — SHORT" : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {error && (
         <div
           role="status"
@@ -233,7 +384,7 @@ export default function DistributionPage() {
             borderRadius: "8px",
             backgroundColor: "#e8f5e9",
             border: "1px solid #a5d6a7",
-            maxWidth: "460px",
+            maxWidth: "480px",
           }}
         >
           <h2 style={{ marginTop: 0 }}>Ration slip: {slip.slip}</h2>
@@ -249,6 +400,35 @@ export default function DistributionPage() {
               </li>
             ))}
           </ul>
+          <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+            <button
+              type="button"
+              onClick={() => handleCopySlip(slip.slip)}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "4px",
+                border: "1px solid #2e7d32",
+                backgroundColor: "#ffffff",
+                cursor: "pointer",
+              }}
+            >
+              {copiedSlip ? "Copied!" : "Copy Slip #"}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "4px",
+                border: "none",
+                backgroundColor: "#1b5e20",
+                color: "#ffffff",
+                cursor: "pointer",
+              }}
+            >
+              Print Slip
+            </button>
+          </div>
         </section>
       )}
 
@@ -280,7 +460,6 @@ export default function DistributionPage() {
       {loading ? (
         <p>Loading history...</p>
       ) : (() => {
-        const desk = createRationDesk(deskData);
         const history = [...getHistoryFromData(deskData)].reverse();
         if (history.length === 0) {
           return <p>No rations distributed yet.</p>;

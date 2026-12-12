@@ -1,7 +1,7 @@
 # Spec: Distribution CNIC picker popup, readiness preview, and stock health badges
 
 - Feature: 08 Distribution Picker & Desk Enhancements
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
