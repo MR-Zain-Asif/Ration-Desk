@@ -16,6 +16,38 @@ export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
 export type Status = "eligible" | "review" | "not_eligible";
 
+export const ITEM_UNITS: Record<Item, "kg" | "litres"> = {
+  flour: "kg",
+  rice: "kg",
+  sugar: "kg",
+  oil: "litres",
+  daal: "kg",
+};
+
+export const SMALL_PACKAGE: Record<Item, number> = {
+  flour: 10,
+  rice: 5,
+  sugar: 2,
+  oil: 2,
+  daal: 2,
+};
+
+export const LARGE_PACKAGE: Record<Item, number> = {
+  flour: 20,
+  rice: 10,
+  sugar: 4,
+  oil: 4,
+  daal: 4,
+};
+
+export const LOW_STOCK_THRESHOLDS: Record<Item, number> = {
+  flour: LARGE_PACKAGE.flour * 5,
+  rice: LARGE_PACKAGE.rice * 5,
+  sugar: LARGE_PACKAGE.sugar * 5,
+  oil: LARGE_PACKAGE.oil * 5,
+  daal: LARGE_PACKAGE.daal * 5,
+};
+
 /** What the volunteer types when registering a family. */
 export type FamilyInput = {
   name: string;
@@ -184,16 +216,25 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return found ? { ...found } : undefined;
     },
 
-    addStock(): Result {
-      throw new Error("Not built yet");
+    addStock(item: string, quantity: number): Result {
+      if (typeof item !== "string" || !(ITEMS as readonly string[]).includes(item)) {
+        return { ok: false, error: "Item must be flour, rice, sugar, oil, or daal." };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Quantity must be a whole number greater than 0." };
+      }
+
+      const validItem = item as Item;
+      state.stock[validItem] += quantity;
+      return { ok: true };
     },
 
     getStock(): Record<Item, number> {
-      throw new Error("Not built yet");
+      return { ...state.stock };
     },
 
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => state.stock[item] < LOW_STOCK_THRESHOLDS[item]);
     },
 
     distribute(): Result<{ slip: string; package: Record<Item, number> }> {
