@@ -180,3 +180,24 @@ export function getAreaCoverageSummary(
     return { area, served, eligibleTotal, percent };
   });
 }
+
+export function getPresetBundleQuantities(
+  _kind: "small" | "large",
+  _count: number
+): Record<Item, number> {
+  throw new Error("Not built yet");
+}
+
+export function getFamilyMonthSlipMap(
+  _data: DeskData | undefined,
+  _month: string
+): Record<string, string> {
+  throw new Error("Not built yet");
+}
+
+export function getTodayDistributionStats(
+  _data: DeskData | undefined,
+  _todayIso: string
+): { totalToday: number; smallToday: number; largeToday: number } {
+  throw new Error("Not built yet");
+}
