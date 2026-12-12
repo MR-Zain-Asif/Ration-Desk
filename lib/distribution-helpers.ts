@@ -92,3 +92,18 @@ export function getPackageCapacity(stock: Record<Item, number>): {
     large: Math.min(...largeCounts),
   };
 }
+
+export function getRestockNeeded(_stock: Record<Item, number>): Record<Item, number> {
+  throw new Error("Not built yet");
+}
+
+export function buildDistributionHistoryCsv(_data: DeskData | undefined): string {
+  throw new Error("Not built yet");
+}
+
+export function getAreaCoverageSummary(
+  _data: DeskData | undefined,
+  _month: string
+): Array<{ area: string; served: number; eligibleTotal: number; percent: number }> {
+  throw new Error("Not built yet");
+}
