@@ -1,7 +1,7 @@
 # Spec: Sign in with roles and supervisor approvals
 
 - Feature: 06 Login and roles (Optional Level 3)
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

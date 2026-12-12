@@ -226,3 +226,30 @@ export async function distributeInDb(
 
   return result;
 }
+
+export async function approveFamilyInDb(
+  cnic: string,
+  approvedBy: string
+): Promise<Result<{ status: Status; approvedBy: string }>> {
+  const saved = await loadDeskFromDb();
+  const desk = createRationDesk(saved);
+  if (!desk.approveFamily) {
+    return { ok: false, error: "Approval is not available." };
+  }
+
+  const result = desk.approveFamily(cnic, approvedBy);
+  if (!result.ok) {
+    return result;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from("families")
+    .update({ status: "eligible", approved_by: result.approvedBy })
+    .eq("cnic", cnic);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return result;
+}
