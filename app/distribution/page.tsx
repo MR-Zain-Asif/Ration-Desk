@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import {
+  buildDistributionHistoryCsv,
   filterPickerFamilies,
   getPackageReadiness,
   getUnservedEligibleFamilies,
@@ -166,6 +167,17 @@ export default function DistributionPage() {
     } catch {
       setCopiedSlip(false);
     }
+  }
+
+  function handleDownloadSlipsCsv() {
+    const csv = buildDistributionHistoryCsv(deskData);
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ration-slips-${selectedMonth}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -395,7 +407,26 @@ export default function DistributionPage() {
             </div>
           )}
 
-          <h2 className="section-title">Recent ration slips</h2>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              flexWrap: "wrap",
+            }}
+          >
+            <h2 className="section-title">Recent ration slips</h2>
+            {!loading && getHistoryFromData(deskData).length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadSlipsCsv}
+                className="btn btn-outline btn-sm"
+              >
+                Download Slips CSV
+              </button>
+            )}
+          </div>
           {loading ? (
             <p className="page-subtitle">Loading history...</p>
           ) : (() => {

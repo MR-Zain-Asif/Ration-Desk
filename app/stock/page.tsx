@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
-import { getPackageCapacity } from "@/lib/distribution-helpers";
+import { getPackageCapacity, getRestockNeeded } from "@/lib/distribution-helpers";
 import {
   createRationDesk,
   ITEM_UNITS,
@@ -85,6 +85,7 @@ export default function StockPage() {
   }
 
   const capacity = getPackageCapacity(stock);
+  const restockNeeded = getRestockNeeded(stock);
 
   return (
     <>
@@ -166,12 +167,14 @@ export default function StockPage() {
                   <th>Unit</th>
                   <th>Min target (5 Large)</th>
                   <th>Status</th>
+                  <th>Restock needed</th>
                 </tr>
               </thead>
               <tbody>
                 {ITEMS.map((itemKey) => {
                   const target = LOW_STOCK_THRESHOLDS[itemKey];
                   const isLow = stock[itemKey] < target;
+                  const needed = restockNeeded[itemKey];
                   return (
                     <tr key={itemKey}>
                       <td style={{ textTransform: "capitalize" }}><strong>{itemKey}</strong></td>
@@ -182,6 +185,22 @@ export default function StockPage() {
                         <span className={`badge ${isLow ? "badge-danger" : "badge-ok"}`}>
                           {isLow ? "LOW" : "OK"}
                         </span>
+                      </td>
+                      <td>
+                        {needed > 0 ? (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => {
+                              setItem(itemKey);
+                              setQuantity(String(needed));
+                            }}
+                          >
+                            +{needed} {ITEM_UNITS[itemKey]} (Prefill)
+                          </button>
+                        ) : (
+                          <span>—</span>
+                        )}
                       </td>
                     </tr>
                   );

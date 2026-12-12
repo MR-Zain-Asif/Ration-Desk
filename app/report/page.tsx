@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import { buildMonthlyReportCsv } from "@/lib/csv";
+import { getAreaCoverageSummary } from "@/lib/distribution-helpers";
 import {
-  AREAS,
   createRationDesk,
   ITEM_UNITS,
   ITEMS,
@@ -46,6 +46,7 @@ export default function ReportPage() {
 
   const desk = createRationDesk(savedData);
   const report = desk.getMonthlyReport(month);
+  const coverage = getAreaCoverageSummary(savedData, month);
 
   function handleDownloadCsv() {
     const csv = buildMonthlyReportCsv(month, report, (cnic) => desk.getFamily(cnic));
@@ -119,13 +120,38 @@ export default function ReportPage() {
                   <tr>
                     <th>Area</th>
                     <th>Families served</th>
+                    <th>Eligible coverage</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {AREAS.map((area) => (
-                    <tr key={area}>
-                      <td><strong>{area}</strong></td>
-                      <td>{report.byArea[area]}</td>
+                  {coverage.map((row) => (
+                    <tr key={row.area}>
+                      <td><strong>{row.area}</strong></td>
+                      <td>{row.served}</td>
+                      <td style={{ minWidth: "200px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                          <div
+                            style={{
+                              flex: 1,
+                              height: "8px",
+                              borderRadius: "999px",
+                              backgroundColor: "#e2e8f0",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${Math.min(100, row.percent)}%`,
+                                height: "100%",
+                                backgroundColor: "var(--primary)",
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                            {row.served} / {row.eligibleTotal} ({row.percent}%)
+                          </span>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

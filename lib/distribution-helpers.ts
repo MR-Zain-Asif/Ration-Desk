@@ -1,9 +1,12 @@
 import {
+  AREAS,
   createRationDesk,
   ITEMS,
   LARGE_PACKAGE,
+  LOW_STOCK_THRESHOLDS,
   maskCnic,
   SMALL_PACKAGE,
+  type Area,
   type DeskData,
   type Family,
   type Item,
@@ -93,17 +96,87 @@ export function getPackageCapacity(stock: Record<Item, number>): {
   };
 }
 
-export function getRestockNeeded(_stock: Record<Item, number>): Record<Item, number> {
-  throw new Error("Not built yet");
+export function getRestockNeeded(stock: Record<Item, number>): Record<Item, number> {
+  const needed = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+  for (const item of ITEMS) {
+    needed[item] = Math.max(0, LOW_STOCK_THRESHOLDS[item] - stock[item]);
+  }
+  return needed;
 }
 
-export function buildDistributionHistoryCsv(_data: DeskData | undefined): string {
-  throw new Error("Not built yet");
+function escapeCsvCell(value: string | number): string {
+  const text = String(value);
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replaceAll('"', '""')}"`;
+  }
+  return text;
+}
+
+export function buildDistributionHistoryCsv(data: DeskData | undefined): string {
+  const desk = createRationDesk(data);
+  const raw =
+    data && typeof data === "object" && "distributions" in data
+      ? (data as { distributions?: unknown }).distributions
+      : [];
+  const distributions = Array.isArray(raw)
+    ? (raw as Array<{ slip: string; cnic: string; date: string; package: Record<Item, number> }>)
+    : [];
+
+  const header = [
+    "Slip",
+    "Family",
+    "Masked CNIC",
+    "Area",
+    "Date",
+    "Package",
+    "Flour (kg)",
+    "Rice (kg)",
+    "Sugar (kg)",
+    "Oil (litres)",
+    "Daal (kg)",
+  ].join(",");
+
+  const rows = [...distributions].reverse().map((entry) => {
+    const family = desk.getFamily(entry.cnic);
+    const size = entry.package.flour >= 20 ? "Large" : "Small";
+    return [
+      entry.slip,
+      family ? family.name : "Unknown",
+      maskCnic(entry.cnic),
+      family ? family.area : "Unknown",
+      entry.date,
+      size,
+      entry.package.flour,
+      entry.package.rice,
+      entry.package.sugar,
+      entry.package.oil,
+      entry.package.daal,
+    ]
+      .map(escapeCsvCell)
+      .join(",");
+  });
+
+  return [header, ...rows].join("\n");
 }
 
 export function getAreaCoverageSummary(
-  _data: DeskData | undefined,
-  _month: string
+  data: DeskData | undefined,
+  month: string
 ): Array<{ area: string; served: number; eligibleTotal: number; percent: number }> {
-  throw new Error("Not built yet");
+  const desk = createRationDesk(data);
+  const report = desk.getMonthlyReport(month);
+  const rawFamilies =
+    data && typeof data === "object" && "families" in data
+      ? (data as { families?: unknown }).families
+      : [];
+  const families = Array.isArray(rawFamilies) ? (rawFamilies as Family[]) : [];
+
+  return AREAS.map((area: Area) => {
+    const served = report.byArea[area];
+    const eligibleTotal = families.filter(
+      (family) => family.area === area && family.status === "eligible"
+    ).length;
+    const percent = eligibleTotal > 0 ? Math.round((served / eligibleTotal) * 100) : 0;
+    return { area, served, eligibleTotal, percent };
+  });
 }
