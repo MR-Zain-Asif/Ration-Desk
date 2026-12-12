@@ -153,6 +153,8 @@ export async function registerFamilyInDb(input: FamilyInput): Promise<Result<{ s
   return result;
 }
 
+
+
 export async function approveFamilyInDb(
   cnic: string,
   approvedBy: string
@@ -180,6 +182,8 @@ export async function approveFamilyInDb(
   return result;
 }
 
+
+
 export async function addStockInDb(item: string, quantity: number): Promise<Result> {
   const saved = await loadDeskFromDb();
   const desk = createRationDesk(saved);
@@ -202,6 +206,8 @@ export async function addStockInDb(item: string, quantity: number): Promise<Resu
   }
   return result;
 }
+
+
 
 export async function distributeInDb(
   cnic: string,
@@ -253,4 +259,18 @@ export async function distributeInDb(
   }
 
   return result;
+}
+
+export function sanitizeDeskDataForClient(data: DeskData): DeskData {
+  if (!data || typeof data !== "object") {
+    return data;
+  }
+  const copy = { ...(data as Record<string, unknown>) };
+  if (Array.isArray(copy.families)) {
+    copy.families = copy.families.map((family) => {
+      if (!family || typeof family !== "object") return family;
+      return { ...(family as Record<string, unknown>), phone: "" };
+    });
+  }
+  return copy;
 }

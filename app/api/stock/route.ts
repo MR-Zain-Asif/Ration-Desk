@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addStockInDb, loadDeskFromDb } from "@/lib/db";
+import { addStockInDb, loadDeskFromDb, sanitizeDeskDataForClient } from "@/lib/db";
 import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
@@ -14,10 +14,13 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return NextResponse.json(result, { status: 400 });
     }
-    const data = await loadDeskFromDb();
+    const data = sanitizeDeskDataForClient(await loadDeskFromDb());
     return NextResponse.json({ ...result, data });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to add stock.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error("POST /api/stock failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "Could not update stock. Please try again." },
+      { status: 500 }
+    );
   }
 }

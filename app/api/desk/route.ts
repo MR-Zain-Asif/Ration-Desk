@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadDeskFromDb } from "@/lib/db";
+import { loadDeskFromDb, sanitizeDeskDataForClient } from "@/lib/db";
 import { getSignedInUser } from "@/lib/neon-auth";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +11,13 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Sign in required." }, { status: 401 });
     }
 
-    const data = await loadDeskFromDb();
+    const data = sanitizeDeskDataForClient(await loadDeskFromDb());
     return NextResponse.json({ ok: true, data });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load desk data.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error("GET /api/desk failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "Could not load desk data. Please try again." },
+      { status: 500 }
+    );
   }
 }
