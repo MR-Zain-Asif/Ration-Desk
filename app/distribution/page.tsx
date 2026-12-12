@@ -338,30 +338,28 @@ export default function DistributionPage() {
         )}
 
         {slip && (
-          <section
-            aria-label="Ration slip"
-            className="card"
-            style={{
-              maxWidth: "500px",
-              marginBottom: "24px",
-              backgroundColor: "var(--success-soft)",
-              borderColor: "var(--success-border)",
-            }}
-          >
-            <h2 style={{ marginTop: 0 }}>Ration slip: {slip.slip}</h2>
-            <p><strong>Family:</strong> {slip.familyName}</p>
-            <p><strong>CNIC:</strong> {slip.maskedCnic}</p>
-            <p><strong>Area:</strong> {slip.area}</p>
-            <p><strong>Date:</strong> {slip.date}</p>
-            <p><strong>Package:</strong> {slip.packageSize}</p>
-            <ul>
+          <section aria-label="Ration slip" className="slip-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 style={{ margin: 0, fontSize: "20px" }}>Ration slip: {slip.slip}</h2>
+              <span className="badge badge-ok">{slip.packageSize}</span>
+            </div>
+            <hr className="slip-divider" />
+            <div className="form-grid-2" style={{ fontSize: "14px", gap: "8px" }}>
+              <div><strong>Family:</strong> {slip.familyName}</div>
+              <div><strong>CNIC:</strong> {slip.maskedCnic}</div>
+              <div><strong>Area:</strong> {slip.area}</div>
+              <div><strong>Date:</strong> {slip.date}</div>
+            </div>
+            <hr className="slip-divider" />
+            <ul style={{ margin: "0 0 8px", paddingLeft: "18px", fontSize: "14px" }}>
               {ITEMS.map((itemKey) => (
                 <li key={itemKey}>
-                  {itemKey}: {slip.packageAmounts[itemKey]} {ITEM_UNITS[itemKey]}
+                  <strong style={{ textTransform: "capitalize" }}>{itemKey}:</strong>{" "}
+                  {slip.packageAmounts[itemKey]} {ITEM_UNITS[itemKey]}
                 </li>
               ))}
             </ul>
-            <div className="no-print" style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+            <div className="no-print" style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
               <button
                 type="button"
                 onClick={() => handleCopySlip(slip.slip)}

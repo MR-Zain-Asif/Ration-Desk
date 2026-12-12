@@ -169,71 +169,77 @@ export default function FamiliesPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="form-card">
-          <label className="field">
-            <span>Head of family name</span>
-            <input
-              className="input"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Rashid Ali"
-            />
-          </label>
+          <div className="form-grid-2">
+            <label className="field">
+              <span>Head of family name</span>
+              <input
+                className="input"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Rashid Ali"
+              />
+            </label>
 
-          <label className="field">
-            <span>CNIC</span>
-            <input
-              className="input"
-              type="text"
-              value={cnic}
-              onChange={(e) => setCnic(e.target.value)}
-              placeholder="42101-1234567-1"
-            />
-          </label>
+            <label className="field">
+              <span>Area</span>
+              <select className="select" value={area} onChange={(e) => setArea(e.target.value)}>
+                {AREAS.map((areaOption) => (
+                  <option key={areaOption} value={areaOption}>
+                    {areaOption}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-          <label className="field">
-            <span>Phone</span>
-            <input
-              className="input"
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="03001234567"
-            />
-          </label>
+          <div className="form-grid-2">
+            <label className="field">
+              <span>CNIC</span>
+              <input
+                className="input"
+                type="text"
+                value={cnic}
+                onChange={(e) => setCnic(e.target.value)}
+                placeholder="42101-1234567-1"
+              />
+            </label>
 
-          <label className="field">
-            <span>Area</span>
-            <select className="select" value={area} onChange={(e) => setArea(e.target.value)}>
-              {AREAS.map((areaOption) => (
-                <option key={areaOption} value={areaOption}>
-                  {areaOption}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="field">
+              <span>Phone</span>
+              <input
+                className="input"
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="03001234567"
+              />
+            </label>
+          </div>
 
-          <label className="field">
-            <span>Family members</span>
-            <input
-              className="input"
-              type="number"
-              value={members}
-              onChange={(e) => setMembers(e.target.value)}
-              placeholder="1 to 20"
-            />
-          </label>
+          <div className="form-grid-2">
+            <label className="field">
+              <span>Family members</span>
+              <input
+                className="input"
+                type="number"
+                value={members}
+                onChange={(e) => setMembers(e.target.value)}
+                placeholder="1 to 20"
+              />
+            </label>
 
-          <label className="field">
-            <span>Monthly family income (Rs)</span>
-            <input
-              className="input"
-              type="number"
-              value={income}
-              onChange={(e) => setIncome(e.target.value)}
-              placeholder="e.g. 20000"
-            />
-          </label>
+            <label className="field">
+              <span>Monthly family income (Rs)</span>
+              <input
+                className="input"
+                type="number"
+                value={income}
+                onChange={(e) => setIncome(e.target.value)}
+                placeholder="e.g. 20000"
+              />
+            </label>
+          </div>
 
           <button type="submit" disabled={submitting} className="btn btn-primary">
             {submitting ? "Saving..." : "Register"}
