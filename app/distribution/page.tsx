@@ -7,9 +7,9 @@ import {
   ITEM_UNITS,
   ITEMS,
   maskCnic,
+  type DeskData,
   type Item,
 } from "@/lib/ration-desk";
-import { loadDeskData, saveDeskData } from "@/lib/storage";
 
 type IssuedSlip = {
   slip: string;
@@ -42,42 +42,79 @@ export default function DistributionPage() {
   const [lowItems, setLowItems] = useState<Item[]>([]);
   const [slip, setSlip] = useState<IssuedSlip | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const desk = createRationDesk(loadDeskData());
-    setStock(desk.getStock());
-    setLowItems(desk.getLowStockItems());
+    async function load() {
+      try {
+        const res = await fetch("/api/desk");
+        const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
+        if (json.ok && json.data) {
+          const desk = createRationDesk(json.data);
+          setStock(desk.getStock());
+          setLowItems(desk.getLowStockItems());
+        } else if (json.error) {
+          setError(json.error);
+        }
+      } catch {
+        setError("Could not load distribution data from database.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const desk = createRationDesk(loadDeskData());
-    const result = desk.distribute(cnic.trim(), date);
+    if (submitting) return;
+    setSubmitting(true);
 
-    if (!result.ok) {
-      setSlip(null);
-      setError(result.error);
-      return;
-    }
-
-    const family = desk.getFamily(cnic.trim());
-    saveDeskData(desk.getData());
-    setStock(desk.getStock());
-    setLowItems(desk.getLowStockItems());
-    setError(null);
-
-    if (family) {
-      setSlip({
-        slip: result.slip,
-        familyName: family.name,
-        maskedCnic: maskCnic(family.cnic),
-        area: family.area,
-        date,
-        packageSize: family.members <= 4 ? "Small" : "Large",
-        packageAmounts: result.package,
+    try {
+      const cleanCnic = cnic.trim();
+      const res = await fetch("/api/distribute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cnic: cleanCnic, date }),
       });
+      const json = (await res.json()) as {
+        ok: boolean;
+        slip?: string;
+        package?: Record<Item, number>;
+        data?: DeskData;
+        error?: string;
+      };
+
+      if (!json.ok || !json.slip || !json.package || !json.data) {
+        setSlip(null);
+        setError(json.error ?? "Could not distribute ration.");
+        return;
+      }
+
+      const desk = createRationDesk(json.data);
+      const family = desk.getFamily(cleanCnic);
+      setStock(desk.getStock());
+      setLowItems(desk.getLowStockItems());
+      setError(null);
+
+      if (family) {
+        setSlip({
+          slip: json.slip,
+          familyName: family.name,
+          maskedCnic: maskCnic(family.cnic),
+          area: family.area,
+          date,
+          packageSize: family.members <= 4 ? "Small" : "Large",
+          packageAmounts: json.package,
+        });
+      }
+      setCnic("");
+    } catch {
+      setError("Network error while distributing ration.");
+    } finally {
+      setSubmitting(false);
     }
-    setCnic("");
   }
 
   return (
@@ -86,7 +123,7 @@ export default function DistributionPage() {
       <h1>Distribution day</h1>
       <p>Give a registered eligible family its monthly ration and issue a slip number.</p>
 
-      {lowItems.length > 0 && (
+      {!loading && lowItems.length > 0 && (
         <div
           role="alert"
           style={{
@@ -138,6 +175,7 @@ export default function DistributionPage() {
 
         <button
           type="submit"
+          disabled={submitting}
           style={{
             padding: "10px 16px",
             backgroundColor: "#124e78",
@@ -145,10 +183,10 @@ export default function DistributionPage() {
             border: "none",
             borderRadius: "6px",
             fontWeight: 600,
-            cursor: "pointer",
+            cursor: submitting ? "wait" : "pointer",
           }}
         >
-          Give ration
+          {submitting ? "Checking..." : "Give ration"}
         </button>
       </form>
 
@@ -197,24 +235,28 @@ export default function DistributionPage() {
       )}
 
       <h2>Current stock</h2>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead>
-          <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-            <th style={{ padding: "8px" }}>Item</th>
-            <th style={{ padding: "8px" }}>Remaining</th>
-            <th style={{ padding: "8px" }}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ITEMS.map((itemKey) => (
-            <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
-              <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
-              <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
-              <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
+      {loading ? (
+        <p>Loading stock...</p>
+      ) : (
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
+              <th style={{ padding: "8px" }}>Item</th>
+              <th style={{ padding: "8px" }}>Remaining</th>
+              <th style={{ padding: "8px" }}>Unit</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ITEMS.map((itemKey) => (
+              <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
+                <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
+                <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
+                <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </main>
   );
 }

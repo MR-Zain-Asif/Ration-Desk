@@ -6,10 +6,11 @@ import {
   AREAS,
   createRationDesk,
   maskCnic,
+  type DeskData,
   type Family,
   type Status,
 } from "@/lib/ration-desk";
-import { getStoredFamilies, loadDeskData, saveDeskData } from "@/lib/storage";
+import { getStoredFamilies } from "@/lib/storage";
 
 function formatStatusLabel(status: Status): string {
   if (status === "not_eligible") {
@@ -26,47 +27,79 @@ export default function FamiliesPage() {
   const [members, setMembers] = useState("");
   const [income, setIncome] = useState("");
   const [families, setFamilies] = useState<Family[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    const desk = createRationDesk(loadDeskData());
-    setFamilies(getStoredFamilies(desk.getData()));
+    async function load() {
+      try {
+        const res = await fetch("/api/desk");
+        const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
+        if (json.ok && json.data) {
+          const desk = createRationDesk(json.data);
+          setFamilies(getStoredFamilies(desk.getData()));
+        } else if (json.error) {
+          setMessage({ type: "error", text: json.error });
+        }
+      } catch {
+        setMessage({ type: "error", text: "Could not load families from database." });
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
 
-    const parsedMembers = members.trim() === "" ? Number.NaN : Number(members);
-    const parsedIncome = income.trim() === "" ? Number.NaN : Number(income);
+    try {
+      const parsedMembers = members.trim() === "" ? Number.NaN : Number(members);
+      const parsedIncome = income.trim() === "" ? Number.NaN : Number(income);
 
-    const desk = createRationDesk(loadDeskData());
-    const result = desk.registerFamily({
-      name,
-      cnic,
-      phone,
-      area,
-      members: parsedMembers,
-      income: parsedIncome,
-    });
+      const res = await fetch("/api/families", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          cnic,
+          phone,
+          area,
+          members: parsedMembers,
+          income: parsedIncome,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        status?: Status;
+        data?: DeskData;
+        error?: string;
+      };
 
-    if (!result.ok) {
-      setMessage({ type: "error", text: result.error });
-      return;
+      if (!json.ok || !json.status || !json.data) {
+        setMessage({ type: "error", text: json.error ?? "Failed to register family." });
+        return;
+      }
+
+      setFamilies(getStoredFamilies(json.data));
+      setMessage({
+        type: "success",
+        text: `Family registered. Eligibility status: ${formatStatusLabel(json.status)}.`,
+      });
+
+      setName("");
+      setCnic("");
+      setPhone("");
+      setMembers("");
+      setIncome("");
+    } catch {
+      setMessage({ type: "error", text: "Network error while saving family." });
+    } finally {
+      setSubmitting(false);
     }
-
-    const updatedData = desk.getData();
-    saveDeskData(updatedData);
-    setFamilies(getStoredFamilies(updatedData));
-    setMessage({
-      type: "success",
-      text: `Family registered. Eligibility status: ${formatStatusLabel(result.status)}.`,
-    });
-
-    setName("");
-    setCnic("");
-    setPhone("");
-    setMembers("");
-    setIncome("");
   }
 
   return (
@@ -159,6 +192,7 @@ export default function FamiliesPage() {
 
         <button
           type="submit"
+          disabled={submitting}
           style={{
             padding: "10px 16px",
             backgroundColor: "#124e78",
@@ -166,10 +200,10 @@ export default function FamiliesPage() {
             border: "none",
             borderRadius: "6px",
             fontWeight: 600,
-            cursor: "pointer",
+            cursor: submitting ? "wait" : "pointer",
           }}
         >
-          Register
+          {submitting ? "Saving..." : "Register"}
         </button>
       </form>
 
@@ -190,7 +224,9 @@ export default function FamiliesPage() {
       )}
 
       <h2>Registered families ({families.length})</h2>
-      {families.length === 0 ? (
+      {loading ? (
+        <p>Loading families...</p>
+      ) : families.length === 0 ? (
         <p>No families registered yet.</p>
       ) : (
         <table
