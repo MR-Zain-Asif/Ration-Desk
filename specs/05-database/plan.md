@@ -5,7 +5,7 @@
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
 ## 1. Approach
-Use **Supabase Postgres** (Free tier, Singapore region close to Pakistan) as the relational database while keeping `lib/ration-desk.ts` 100% pure and untouched by database imports. Commit the relational SQL schema in `db/schema.sql` with 4 normalized tables (`families`, `stock`, `distributions`, `desk_meta`). Create a server-only data access module `lib/db.ts` using `@supabase/supabase-js` that instantiates the Supabase admin client **lazily inside functions** (never at module top level, so `npm run build` on GitHub Actions succeeds without env vars). Expose Next.js App Router API routes (`app/api/desk/route.ts`, `app/api/families/route.ts`, `app/api/stock/route.ts`, `app/api/distribute/route.ts`) that load current rows, run `createRationDesk(saved)` to validate and compute state transitions via `lib/ration-desk.ts`, persist changed rows to Supabase, and return results to `"use client"` pages.
+Use **Supabase Postgres** (Free tier, Singapore region close to Pakistan) as the relational database while keeping `lib/ration-desk.ts` 100% pure and untouched by database imports. Commit the relational SQL schema in `db/schema.sql` with 4 normalized tables (`families`, `stock`, `distributions`, `meta_state`). Create a server-only data access module `lib/db.ts` using `@supabase/supabase-js` that instantiates the Supabase admin client **lazily inside functions** (never at module top level, so `npm run build` on GitHub Actions succeeds without env vars). Expose Next.js App Router API routes (`app/api/desk/route.ts`, `app/api/families/route.ts`, `app/api/stock/route.ts`, `app/api/distribute/route.ts`) that load current rows, run `createRationDesk(saved)` to validate and compute state transitions via `lib/ration-desk.ts`, persist changed rows to Supabase, and return results to `"use client"` pages.
 
 ## 2. Files
 | File | New or changed | What it does |
@@ -28,8 +28,7 @@ Use **Supabase Postgres** (Free tier, Singapore region close to Pakistan) as the
 Relational Postgres tables in `db/schema.sql` (run in the Supabase SQL Editor):
 ```sql
 CREATE TABLE IF NOT EXISTS families (
-  id BIGSERIAL PRIMARY KEY,
-  cnic TEXT UNIQUE NOT NULL,
+  cnic TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT NOT NULL,
   area TEXT NOT NULL,
@@ -42,7 +41,8 @@ CREATE TABLE IF NOT EXISTS families (
 
 CREATE TABLE IF NOT EXISTS stock (
   item TEXT PRIMARY KEY CHECK (item IN ('flour', 'rice', 'sugar', 'oil', 'daal')),
-  quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0)
+  quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 INSERT INTO stock (item, quantity) VALUES
@@ -51,23 +51,20 @@ ON CONFLICT (item) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS distributions (
   id BIGSERIAL PRIMARY KEY,
-  slip TEXT UNIQUE NOT NULL,
+  slip_number TEXT UNIQUE NOT NULL,
   cnic TEXT NOT NULL REFERENCES families(cnic),
-  distributed_on DATE NOT NULL,
-  flour INTEGER NOT NULL,
-  rice INTEGER NOT NULL,
-  sugar INTEGER NOT NULL,
-  oil INTEGER NOT NULL,
-  daal INTEGER NOT NULL,
+  dist_date DATE NOT NULL,
+  package_size TEXT NOT NULL,
+  package_items JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS desk_meta (
+CREATE TABLE IF NOT EXISTS meta_state (
   key TEXT PRIMARY KEY,
   last_slip_number INTEGER NOT NULL DEFAULT 0 CHECK (last_slip_number >= 0)
 );
 
-INSERT INTO desk_meta (key, last_slip_number) VALUES ('default', 0)
+INSERT INTO meta_state (key, last_slip_number) VALUES ('ration_desk', 0)
 ON CONFLICT (key) DO NOTHING;
 ```
 

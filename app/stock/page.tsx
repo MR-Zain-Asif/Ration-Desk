@@ -7,6 +7,7 @@ import {
   ITEM_UNITS,
   ITEMS,
   LARGE_PACKAGE,
+  LOW_STOCK_THRESHOLDS,
   SMALL_PACKAGE,
   type DeskData,
   type Item,
@@ -182,16 +183,37 @@ export default function StockPage() {
               <th style={{ padding: "8px" }}>Item</th>
               <th style={{ padding: "8px" }}>Amount</th>
               <th style={{ padding: "8px" }}>Unit</th>
+              <th style={{ padding: "8px" }}>Min target (5 Large)</th>
+              <th style={{ padding: "8px" }}>Status</th>
             </tr>
           </thead>
           <tbody>
-            {ITEMS.map((itemKey) => (
-              <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
-                <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
-                <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
-              </tr>
-            ))}
+            {ITEMS.map((itemKey) => {
+              const target = LOW_STOCK_THRESHOLDS[itemKey];
+              const isLow = stock[itemKey] < target;
+              return (
+                <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
+                  <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
+                  <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
+                  <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
+                  <td style={{ padding: "8px" }}>{target}</td>
+                  <td style={{ padding: "8px" }}>
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        backgroundColor: isLow ? "#fdecea" : "#e8f5e9",
+                        color: isLow ? "#8a1c1c" : "#1b5e20",
+                      }}
+                    >
+                      {isLow ? "LOW" : "OK"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}

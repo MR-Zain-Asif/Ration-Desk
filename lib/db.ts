@@ -10,7 +10,6 @@ import {
 } from "@/lib/ration-desk";
 
 export type DbFamilyRow = {
-  id: number;
   cnic: string;
   name: string;
   phone: string;
@@ -19,6 +18,7 @@ export type DbFamilyRow = {
   income: number;
   status: Status;
   approved_by?: string | null;
+  created_at?: string;
 };
 
 export type DbStockRow = {
@@ -27,14 +27,11 @@ export type DbStockRow = {
 };
 
 export type DbDistributionRow = {
-  slip: string;
+  slip_number: string;
   cnic: string;
-  distributed_on: string;
-  flour: number;
-  rice: number;
-  sugar: number;
-  oil: number;
-  daal: number;
+  dist_date: string;
+  package_size?: string;
+  package_items: Record<Item, number>;
 };
 
 export function getSupabaseAdmin() {
@@ -82,15 +79,15 @@ export function rowsToDeskData(rows: {
     })),
     stock,
     distributions: rows.distributions.map((row) => ({
-      slip: row.slip,
+      slip: row.slip_number,
       cnic: row.cnic,
-      date: row.distributed_on.slice(0, 10),
+      date: row.dist_date.slice(0, 10),
       package: {
-        flour: row.flour,
-        rice: row.rice,
-        sugar: row.sugar,
-        oil: row.oil,
-        daal: row.daal,
+        flour: row.package_items?.flour ?? 0,
+        rice: row.package_items?.rice ?? 0,
+        sugar: row.package_items?.sugar ?? 0,
+        oil: row.package_items?.oil ?? 0,
+        daal: row.package_items?.daal ?? 0,
       },
     })),
     lastSlip: rows.lastSlip,
@@ -103,14 +100,14 @@ export async function loadDeskFromDb(): Promise<DeskData> {
   const [familiesRes, stockRes, distRes, metaRes] = await Promise.all([
     supabase
       .from("families")
-      .select("id, cnic, name, phone, area, members, income, status, approved_by")
-      .order("id", { ascending: true }),
+      .select("cnic, name, phone, area, members, income, status, created_at")
+      .order("created_at", { ascending: true }),
     supabase.from("stock").select("item, quantity"),
     supabase
       .from("distributions")
-      .select("slip, cnic, distributed_on, flour, rice, sugar, oil, daal")
+      .select("slip_number, cnic, dist_date, package_size, package_items")
       .order("id", { ascending: true }),
-    supabase.from("desk_meta").select("last_slip_number").eq("key", "default").maybeSingle(),
+    supabase.from("meta_state").select("last_slip_number").eq("key", "ration_desk").maybeSingle(),
   ]);
 
   if (familiesRes.error) throw new Error(familiesRes.error.message);
@@ -156,77 +153,6 @@ export async function registerFamilyInDb(input: FamilyInput): Promise<Result<{ s
   return result;
 }
 
-export async function addStockInDb(item: string, quantity: number): Promise<Result> {
-  const saved = await loadDeskFromDb();
-  const desk = createRationDesk(saved);
-  const result = desk.addStock(item, quantity);
-  if (!result.ok) {
-    return result;
-  }
-
-  const updatedQty = desk.getStock()[item as Item];
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase
-    .from("stock")
-    .upsert({ item, quantity: updatedQty }, { onConflict: "item" });
-
-  if (error) {
-    return { ok: false, error: error.message };
-  }
-  return result;
-}
-
-export async function distributeInDb(
-  cnic: string,
-  date: string
-): Promise<Result<{ slip: string; package: Record<Item, number> }>> {
-  const saved = await loadDeskFromDb();
-  const desk = createRationDesk(saved);
-  const result = desk.distribute(cnic, date);
-  if (!result.ok) {
-    return result;
-  }
-
-  const updatedStock = desk.getStock();
-  const updatedData = desk.getData() as { lastSlip: number };
-  const supabase = getSupabaseAdmin();
-
-  const stockRows = ITEMS.map((itemKey) => ({
-    item: itemKey,
-    quantity: updatedStock[itemKey],
-  }));
-
-  const { error: stockErr } = await supabase
-    .from("stock")
-    .upsert(stockRows, { onConflict: "item" });
-  if (stockErr) {
-    return { ok: false, error: stockErr.message };
-  }
-
-  const { error: metaErr } = await supabase
-    .from("desk_meta")
-    .upsert({ key: "default", last_slip_number: updatedData.lastSlip }, { onConflict: "key" });
-  if (metaErr) {
-    return { ok: false, error: metaErr.message };
-  }
-
-  const { error: distErr } = await supabase.from("distributions").insert({
-    slip: result.slip,
-    cnic,
-    distributed_on: date,
-    flour: result.package.flour,
-    rice: result.package.rice,
-    sugar: result.package.sugar,
-    oil: result.package.oil,
-    daal: result.package.daal,
-  });
-  if (distErr) {
-    return { ok: false, error: distErr.message };
-  }
-
-  return result;
-}
-
 export async function approveFamilyInDb(
   cnic: string,
   approvedBy: string
@@ -245,11 +171,86 @@ export async function approveFamilyInDb(
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
     .from("families")
-    .update({ status: "eligible", approved_by: result.approvedBy })
+    .update({ status: "eligible" })
     .eq("cnic", cnic);
 
   if (error) {
     return { ok: false, error: error.message };
   }
+  return result;
+}
+
+export async function addStockInDb(item: string, quantity: number): Promise<Result> {
+  const saved = await loadDeskFromDb();
+  const desk = createRationDesk(saved);
+  const result = desk.addStock(item, quantity);
+  if (!result.ok) {
+    return result;
+  }
+
+  const updatedQty = desk.getStock()[item as Item];
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from("stock")
+    .upsert(
+      { item, quantity: updatedQty, updated_at: new Date().toISOString() },
+      { onConflict: "item" }
+    );
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return result;
+}
+
+export async function distributeInDb(
+  cnic: string,
+  date: string
+): Promise<Result<{ slip: string; package: Record<Item, number> }>> {
+  const saved = await loadDeskFromDb();
+  const desk = createRationDesk(saved);
+  const family = desk.getFamily(cnic);
+  const result = desk.distribute(cnic, date);
+  if (!result.ok) {
+    return result;
+  }
+
+  const updatedStock = desk.getStock();
+  const updatedData = desk.getData() as { lastSlip: number };
+  const supabase = getSupabaseAdmin();
+  const nowIso = new Date().toISOString();
+
+  const stockRows = ITEMS.map((itemKey) => ({
+    item: itemKey,
+    quantity: updatedStock[itemKey],
+    updated_at: nowIso,
+  }));
+
+  const { error: stockErr } = await supabase
+    .from("stock")
+    .upsert(stockRows, { onConflict: "item" });
+  if (stockErr) {
+    return { ok: false, error: stockErr.message };
+  }
+
+  const { error: metaErr } = await supabase
+    .from("meta_state")
+    .upsert({ key: "ration_desk", last_slip_number: updatedData.lastSlip }, { onConflict: "key" });
+  if (metaErr) {
+    return { ok: false, error: metaErr.message };
+  }
+
+  const packageSize = family && family.members <= 4 ? "Small" : "Large";
+  const { error: distErr } = await supabase.from("distributions").insert({
+    slip_number: result.slip,
+    cnic,
+    dist_date: date,
+    package_size: packageSize,
+    package_items: result.package,
+  });
+  if (distErr) {
+    return { ok: false, error: distErr.message };
+  }
+
   return result;
 }

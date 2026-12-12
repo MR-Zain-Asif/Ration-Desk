@@ -7,7 +7,6 @@ describe("Level 2: Database", () => {
     const deskData = rowsToDeskData({
       families: [
         {
-          id: 1,
           cnic: "42101-1111111-1",
           name: "Rashid Ali",
           phone: "03001234561",
@@ -17,7 +16,6 @@ describe("Level 2: Database", () => {
           status: "eligible",
         },
         {
-          id: 2,
           cnic: "42101-2222222-1",
           name: "Sana Bibi",
           phone: "03001234562",
@@ -36,14 +34,11 @@ describe("Level 2: Database", () => {
       ],
       distributions: [
         {
-          slip: "SLIP-0001",
+          slip_number: "SLIP-0001",
           cnic: "42101-1111111-1",
-          distributed_on: "2026-12-14",
-          flour: 10,
-          rice: 5,
-          sugar: 2,
-          oil: 2,
-          daal: 2,
+          dist_date: "2026-12-14",
+          package_size: "Small",
+          package_items: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
         },
       ],
       lastSlip: 1,
@@ -74,14 +69,16 @@ describe("Level 2: Database", () => {
     });
     const desk = createRationDesk(deskData);
 
-    expect(desk.registerFamily({
-      name: "Rashid Ali",
-      cnic: "42101-1111111-1",
-      phone: "03001234567",
-      area: "Orangi",
-      members: 4,
-      income: 20000,
-    })).toMatchObject({ ok: true, status: "eligible" });
+    expect(
+      desk.registerFamily({
+        name: "Rashid Ali",
+        cnic: "42101-1111111-1",
+        phone: "03001234567",
+        area: "Orangi",
+        members: 4,
+        income: 20000,
+      })
+    ).toMatchObject({ ok: true, status: "eligible" });
     expect(desk.addStock("flour", 10)).toMatchObject({ ok: true });
     expect(desk.getStock().flour).toBe(10);
   });
@@ -90,7 +87,6 @@ describe("Level 2: Database", () => {
     const rows = {
       families: [
         {
-          id: 1,
           cnic: "42101-1111111-1",
           name: "Rashid Ali",
           phone: "03001234567",
@@ -109,14 +105,11 @@ describe("Level 2: Database", () => {
       ],
       distributions: [
         {
-          slip: "SLIP-0001",
+          slip_number: "SLIP-0001",
           cnic: "42101-1111111-1",
-          distributed_on: "2026-12-14",
-          flour: 10,
-          rice: 5,
-          sugar: 2,
-          oil: 2,
-          daal: 2,
+          dist_date: "2026-12-14",
+          package_size: "Small",
+          package_items: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
         },
       ],
       lastSlip: 1,
@@ -134,7 +127,6 @@ describe("Level 2: Database", () => {
       rowsToDeskData({
         families: [
           {
-            id: 1,
             cnic: "42101-1111111-1",
             name: "Bilal Khan",
             phone: "03001234567",
