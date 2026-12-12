@@ -3,7 +3,7 @@
 - Spec: specs/10-white-theme-ui/spec.md
 
 ## 1. Approach
-Define a cohesive pure-white design system in `app/globals.css` (CSS variables, `.hero`, `.card`, `.btn-*`, `.badge-*`, `.table-wrap`, `.stats-grid`, `.alert-*`, `@media print`), wrap the app in a clean container in `app/layout.tsx`, upgrade `app/components/Nav.tsx` into a crisp white top bar with brand mark and role pill, build the dedicated Hero section + live stats + workflow cards in `app/page.tsx`, and apply the shared white-theme classes across `families`, `review`, `stock`, `distribution`, `report`, `login`, and `signup`.
+Define a cohesive pure-white design system in `app/globals.css` (CSS variables, `.hero`, `.card`, `.form-grid-2`, `.slip-card`, `.user-pill`, `.btn-*`, `.badge-*`, `.table-wrap`, `.stats-grid`, `.alert-*`, `@media print`), wrap the app in a clean container in `app/layout.tsx`, upgrade `app/components/Nav.tsx` into a crisp white top bar with brand mark and role pill, build the dedicated Hero section + live stats + workflow cards in `app/page.tsx`, and apply the shared white-theme classes across `families`, `review`, `stock`, `distribution`, `report`, `login`, and `signup`.
 
 ## 2. Files
 | File | New or changed | What it does |
