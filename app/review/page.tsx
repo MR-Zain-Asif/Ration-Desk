@@ -87,118 +87,96 @@ export default function ReviewQueuePage() {
   }
 
   return (
-    <main>
+    <>
       <Nav />
-      <h1>Supervisor Review Queue</h1>
-      <p>
-        Families earning between Rs 8,001 and Rs 12,000 per person need supervisor approval
-        before receiving monthly ration.
-      </p>
-
-      {role !== "supervisor" && !loading && (
-        <div
-          role="note"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            borderRadius: "6px",
-            backgroundColor: "#fff4e5",
-            color: "#663c00",
-            border: "1px solid #ffd599",
-          }}
-        >
-          You are signed in as a <strong>volunteer</strong>. Only a supervisor can approve review
-          families.
+      <main className="page-shell">
+        <div className="page-header">
+          <h1 className="page-title">Supervisor Review Queue</h1>
+          <p className="page-subtitle">
+            Families earning between Rs 8,001 and Rs 12,000 per person need supervisor approval
+            before receiving monthly ration.
+          </p>
         </div>
-      )}
 
-      {message && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "16px",
-            borderRadius: "6px",
-            backgroundColor: message.type === "success" ? "#e8f5e9" : "#fdecea",
-            color: message.type === "success" ? "#1b5e20" : "#8a1c1c",
-            border: `1px solid ${message.type === "success" ? "#a5d6a7" : "#f5c2c7"}`,
-          }}
-        >
-          {message.text}
-        </div>
-      )}
+        {role !== "supervisor" && !loading && (
+          <div role="note" className="alert alert-warn">
+            You are signed in as a <strong>volunteer</strong>. Only a supervisor can approve
+            review families.
+          </div>
+        )}
 
-      {loading ? (
-        <p>Loading review queue...</p>
-      ) : queue.length === 0 ? (
-        <p>
-          No families currently pending review. <Link href="/families">View all families</Link>
-        </p>
-      ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-              <th style={{ padding: "8px" }}>Name</th>
-              <th style={{ padding: "8px" }}>CNIC</th>
-              <th style={{ padding: "8px" }}>Area</th>
-              <th style={{ padding: "8px" }}>Members</th>
-              <th style={{ padding: "8px" }}>Monthly income</th>
-              <th style={{ padding: "8px" }}>Income / person</th>
-              <th style={{ padding: "8px" }}>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {queue.map((family) => (
-              <tr key={family.cnic} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                <td style={{ padding: "8px" }}>{family.name}</td>
-                <td style={{ padding: "8px" }}>{maskCnic(family.cnic)}</td>
-                <td style={{ padding: "8px" }}>{family.area}</td>
-                <td style={{ padding: "8px" }}>{family.members}</td>
-                <td style={{ padding: "8px" }}>Rs {family.income.toLocaleString()}</td>
-                <td style={{ padding: "8px" }}>Rs {family.incomePerPerson.toLocaleString()}</td>
-                <td style={{ padding: "8px" }}>
-                  {role === "supervisor" ? (
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        disabled={busyCnic === family.cnic}
-                        onClick={() => handleApprove(family.cnic, false)}
-                        style={{
-                          padding: "6px 10px",
-                          backgroundColor: "#1b5e20",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "4px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyCnic === family.cnic}
-                        onClick={() => handleApprove(family.cnic, true)}
-                        style={{
-                          padding: "6px 10px",
-                          backgroundColor: "#124e78",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "4px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Approve &amp; Give Ration
-                      </button>
-                    </div>
-                  ) : (
-                    <span>Supervisor required</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
+        {message && (
+          <div
+            role="status"
+            className={`alert ${message.type === "success" ? "alert-success" : "alert-error"}`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="page-subtitle">Loading review queue...</p>
+        ) : queue.length === 0 ? (
+          <div className="card">
+            <p style={{ margin: 0 }}>
+              No families currently pending review.{" "}
+              <Link href="/families">View all families →</Link>
+            </p>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>CNIC</th>
+                  <th>Area</th>
+                  <th>Members</th>
+                  <th>Monthly income</th>
+                  <th>Income / person</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.map((family) => (
+                  <tr key={family.cnic}>
+                    <td><strong>{family.name}</strong></td>
+                    <td>{maskCnic(family.cnic)}</td>
+                    <td>{family.area}</td>
+                    <td>{family.members}</td>
+                    <td>Rs {family.income.toLocaleString()}</td>
+                    <td>Rs {family.incomePerPerson.toLocaleString()}</td>
+                    <td>
+                      {role === "supervisor" ? (
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            disabled={busyCnic === family.cnic}
+                            onClick={() => handleApprove(family.cnic, false)}
+                            className="btn btn-success btn-sm"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyCnic === family.cnic}
+                            onClick={() => handleApprove(family.cnic, true)}
+                            className="btn btn-primary btn-sm"
+                          >
+                            Approve &amp; Give Ration
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="badge badge-warn">Supervisor required</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </>
   );
 }

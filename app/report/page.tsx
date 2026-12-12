@@ -59,144 +59,134 @@ export default function ReportPage() {
   }
 
   return (
-    <main>
+    <>
       <Nav />
-      <h1>Monthly report</h1>
-      <p>View families served, area breakdown, stock used, and unserved eligible families.</p>
-
-      {error && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "20px",
-            borderRadius: "6px",
-            backgroundColor: "#fdecea",
-            color: "#8a1c1c",
-            border: "1px solid #f5c2c7",
-          }}
-        >
-          {error}
+      <main className="page-shell">
+        <div className="page-header">
+          <h1 className="page-title">Monthly report</h1>
+          <p className="page-subtitle">
+            View families served, area breakdown, stock used, and unserved eligible families.
+          </p>
         </div>
-      )}
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "12px",
-          alignItems: "center",
-          marginBottom: "20px",
-        }}
-      >
-        <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span>Month:</span>
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            style={{ padding: "8px" }}
-          />
-        </label>
+        {error && (
+          <div role="status" className="alert alert-error">
+            {error}
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={handleDownloadCsv}
-          disabled={loading}
-          style={{
-            padding: "10px 16px",
-            backgroundColor: "#124e78",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "6px",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Download CSV
-        </button>
-      </div>
+        <div className="filter-bar" style={{ alignItems: "center" }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
+            <span>Month:</span>
+            <input
+              className="input"
+              style={{ width: "auto" }}
+              type="month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            />
+          </label>
 
-      {loading ? (
-        <p>Loading report...</p>
-      ) : (
-        <>
-          <section
-            style={{
-              padding: "12px 16px",
-              border: "1px solid #d7dce3",
-              borderRadius: "8px",
-              marginBottom: "24px",
-              maxWidth: "320px",
-            }}
+          <button
+            type="button"
+            onClick={handleDownloadCsv}
+            disabled={loading}
+            className="btn btn-primary"
           >
-            <strong>Families served ({month}):</strong> {report.familiesServed}
-          </section>
+            Download CSV
+          </button>
+        </div>
 
-          <h2>By area</h2>
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
-            <thead>
-              <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-                <th style={{ padding: "8px" }}>Area</th>
-                <th style={{ padding: "8px" }}>Families served</th>
-              </tr>
-            </thead>
-            <tbody>
-              {AREAS.map((area) => (
-                <tr key={area} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                  <td style={{ padding: "8px" }}>{area}</td>
-                  <td style={{ padding: "8px" }}>{report.byArea[area]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {loading ? (
+          <p className="page-subtitle">Loading report...</p>
+        ) : (
+          <>
+            <div className="stats-grid" style={{ maxWidth: "360px", marginTop: "8px" }}>
+              <div className="stat-card">
+                <span className="stat-label">Families served ({month})</span>
+                <strong className="stat-value">{report.familiesServed}</strong>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Unserved eligible</span>
+                <strong className="stat-value">{report.notServed.length}</strong>
+              </div>
+            </div>
 
-          <h2>Stock used</h2>
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
-            <thead>
-              <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-                <th style={{ padding: "8px" }}>Item</th>
-                <th style={{ padding: "8px" }}>Used</th>
-                <th style={{ padding: "8px" }}>Unit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ITEMS.map((itemKey) => (
-                <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                  <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
-                  <td style={{ padding: "8px" }}>{report.stockUsed[itemKey]}</td>
-                  <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h2>Eligible families not served ({report.notServed.length})</h2>
-          {report.notServed.length === 0 ? (
-            <p>All eligible families have been served in {month} (or none registered yet).</p>
-          ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-                  <th style={{ padding: "8px" }}>Name</th>
-                  <th style={{ padding: "8px" }}>CNIC</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.notServed.map((cnic) => {
-                  const family = desk.getFamily(cnic);
-                  return (
-                    <tr key={cnic} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                      <td style={{ padding: "8px" }}>{family ? family.name : "Unknown"}</td>
-                      <td style={{ padding: "8px" }}>{maskCnic(cnic)}</td>
+            <h2 className="section-title">By area</h2>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th>Families served</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {AREAS.map((area) => (
+                    <tr key={area}>
+                      <td><strong>{area}</strong></td>
+                      <td>{report.byArea[area]}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </>
-      )}
-    </main>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h2 className="section-title">Stock used</h2>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Used</th>
+                    <th>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ITEMS.map((itemKey) => (
+                    <tr key={itemKey}>
+                      <td style={{ textTransform: "capitalize" }}><strong>{itemKey}</strong></td>
+                      <td>{report.stockUsed[itemKey]}</td>
+                      <td>{ITEM_UNITS[itemKey]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h2 className="section-title">
+              Eligible families not served ({report.notServed.length})
+            </h2>
+            {report.notServed.length === 0 ? (
+              <p className="page-subtitle">
+                All eligible families have been served in {month} (or none registered yet).
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>CNIC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.notServed.map((cnic) => {
+                      const family = desk.getFamily(cnic);
+                      return (
+                        <tr key={cnic}>
+                          <td><strong>{family ? family.name : "Unknown"}</strong></td>
+                          <td>{maskCnic(cnic)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
   );
 }

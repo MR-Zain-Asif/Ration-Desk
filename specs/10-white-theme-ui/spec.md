@@ -1,7 +1,7 @@
 # Spec: Pure white theme UI and dedicated hero section
 
 - Feature: 10 White Theme UI & Hero Section
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

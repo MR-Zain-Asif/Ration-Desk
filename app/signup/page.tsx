@@ -31,7 +31,7 @@ export default function SignupPage() {
         return;
       }
 
-      router.push("/families");
+      router.push("/");
       router.refresh();
     } catch (err) {
       setMessage({
@@ -44,69 +44,54 @@ export default function SignupPage() {
   }
 
   return (
-    <main style={{ maxWidth: "420px", margin: "40px auto" }}>
-      <h1>Sign up for Ration Desk</h1>
-      <p>Create a desk account with your email and password.</p>
+    <main className="auth-shell">
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+        <span className="brand-mark">R</span>
+        <strong style={{ fontSize: "18px" }}>Ration Desk</strong>
+      </div>
+      <h1 className="page-title" style={{ fontSize: "24px" }}>Create an account</h1>
+      <p className="page-subtitle" style={{ marginBottom: "18px" }}>
+        Sign up with your desk email and password.
+      </p>
 
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: "grid",
-          gap: "12px",
-          padding: "16px",
-          border: "1px solid #d7dce3",
-          borderRadius: "8px",
-        }}
-      >
-        <label style={{ display: "grid", gap: "4px" }}>
+      <form onSubmit={handleSubmit} style={{ display: "grid", gap: "14px" }}>
+        <label className="field">
           <span>Your name</span>
           <input
+            className="input"
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Ayesha Khan"
-            style={{ padding: "8px" }}
           />
         </label>
 
-        <label style={{ display: "grid", gap: "4px" }}>
+        <label className="field">
           <span>Email</span>
           <input
+            className="input"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="vol1@rationdesk.test"
-            style={{ padding: "8px" }}
           />
         </label>
 
-        <label style={{ display: "grid", gap: "4px" }}>
+        <label className="field">
           <span>Password</span>
           <input
+            className="input"
             type="password"
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            style={{ padding: "8px" }}
           />
         </label>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: "10px 16px",
-            backgroundColor: "#124e78",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "6px",
-            fontWeight: 600,
-            cursor: loading ? "wait" : "pointer",
-          }}
-        >
+        <button type="submit" disabled={loading} className="btn btn-primary">
           {loading ? "Creating account..." : "Sign up"}
         </button>
       </form>
@@ -114,20 +99,14 @@ export default function SignupPage() {
       {message && (
         <div
           role="status"
-          style={{
-            padding: "12px",
-            marginTop: "16px",
-            borderRadius: "6px",
-            backgroundColor: message.type === "success" ? "#e8f5e9" : "#fdecea",
-            color: message.type === "success" ? "#1b5e20" : "#8a1c1c",
-            border: `1px solid ${message.type === "success" ? "#a5d6a7" : "#f5c2c7"}`,
-          }}
+          className={`alert ${message.type === "success" ? "alert-success" : "alert-error"}`}
+          style={{ marginTop: "16px", marginBottom: 0 }}
         >
           {message.text}
         </div>
       )}
 
-      <p style={{ marginTop: "16px" }}>
+      <p style={{ marginTop: "18px", marginBottom: 0, fontSize: "14px", color: "var(--muted)" }}>
         Already have an account? <Link href="/login">Sign in</Link>
       </p>
     </main>
