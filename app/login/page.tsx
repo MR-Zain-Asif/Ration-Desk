@@ -29,7 +29,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/families");
+      router.push("/");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
@@ -39,77 +39,52 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: "420px", margin: "40px auto" }}>
-      <h1>Sign in to Ration Desk</h1>
-      <p>Use your volunteer or supervisor account to open the desk.</p>
+    <main className="auth-shell">
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+        <span className="brand-mark">R</span>
+        <strong style={{ fontSize: "18px" }}>Ration Desk</strong>
+      </div>
+      <h1 className="page-title" style={{ fontSize: "24px" }}>Sign in</h1>
+      <p className="page-subtitle" style={{ marginBottom: "18px" }}>
+        Use your volunteer or supervisor account to open the desk.
+      </p>
 
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: "grid",
-          gap: "12px",
-          padding: "16px",
-          border: "1px solid #d7dce3",
-          borderRadius: "8px",
-        }}
-      >
-        <label style={{ display: "grid", gap: "4px" }}>
+      <form onSubmit={handleSubmit} style={{ display: "grid", gap: "14px" }}>
+        <label className="field">
           <span>Email</span>
           <input
+            className="input"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="vol1@rationdesk.test"
-            style={{ padding: "8px" }}
           />
         </label>
 
-        <label style={{ display: "grid", gap: "4px" }}>
+        <label className="field">
           <span>Password</span>
           <input
+            className="input"
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            style={{ padding: "8px" }}
           />
         </label>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: "10px 16px",
-            backgroundColor: "#124e78",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "6px",
-            fontWeight: 600,
-            cursor: loading ? "wait" : "pointer",
-          }}
-        >
+        <button type="submit" disabled={loading} className="btn btn-primary">
           {loading ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
       {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginTop: "16px",
-            borderRadius: "6px",
-            backgroundColor: "#fdecea",
-            color: "#8a1c1c",
-            border: "1px solid #f5c2c7",
-          }}
-        >
+        <div role="alert" className="alert alert-error" style={{ marginTop: "16px", marginBottom: 0 }}>
           {error}
         </div>
       )}
 
-      <p style={{ marginTop: "16px" }}>
+      <p style={{ marginTop: "18px", marginBottom: 0, fontSize: "14px", color: "var(--muted)" }}>
         New volunteer? <Link href="/signup">Create an account</Link>
       </p>
     </main>

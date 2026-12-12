@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
+import { getPackageCapacity } from "@/lib/distribution-helpers";
 import {
   createRationDesk,
   ITEM_UNITS,
@@ -83,175 +84,146 @@ export default function StockPage() {
     }
   }
 
+  const capacity = getPackageCapacity(stock);
+
   return (
-    <main>
+    <>
       <Nav />
-      <h1>Stock</h1>
-      <p>Track the 5 ration items and restock before items run low.</p>
-
-      {!loading && lowItems.length > 0 && (
-        <div
-          role="alert"
-          style={{
-            padding: "12px",
-            marginBottom: "20px",
-            borderRadius: "6px",
-            backgroundColor: "#fff4e5",
-            color: "#663c00",
-            border: "1px solid #ffd599",
-            fontWeight: 600,
-          }}
-        >
-          Low stock warning: {lowItems.join(", ")} (below 5 Large packages).
+      <main className="page-shell">
+        <div className="page-header">
+          <h1 className="page-title">Stock</h1>
+          <p className="page-subtitle">
+            Track the 5 ration items and restock before items run low.
+          </p>
         </div>
-      )}
 
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: "grid",
-          gap: "12px",
-          maxWidth: "420px",
-          padding: "16px",
-          border: "1px solid #d7dce3",
-          borderRadius: "8px",
-          marginBottom: "24px",
-        }}
-      >
-        <label style={{ display: "grid", gap: "4px" }}>
-          <span>Item</span>
-          <select value={item} onChange={(e) => setItem(e.target.value)} style={{ padding: "8px" }}>
-            {ITEMS.map((itemOption) => (
-              <option key={itemOption} value={itemOption}>
-                {itemOption} ({ITEM_UNITS[itemOption]})
-              </option>
-            ))}
-          </select>
-        </label>
+        {!loading && lowItems.length > 0 && (
+          <div role="alert" className="alert alert-warn">
+            Low stock warning: <strong>{lowItems.join(", ")}</strong> (below 5 Large packages).
+          </div>
+        )}
 
-        <label style={{ display: "grid", gap: "4px" }}>
-          <span>Quantity to add</span>
-          <input
-            type="number"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            placeholder="Whole number > 0"
-            style={{ padding: "8px" }}
-          />
-        </label>
+        <form onSubmit={handleSubmit} className="form-card">
+          <label className="field">
+            <span>Item</span>
+            <select className="select" value={item} onChange={(e) => setItem(e.target.value)}>
+              {ITEMS.map((itemOption) => (
+                <option key={itemOption} value={itemOption}>
+                  {itemOption} ({ITEM_UNITS[itemOption]})
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          style={{
-            padding: "10px 16px",
-            backgroundColor: "#124e78",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "6px",
-            fontWeight: 600,
-            cursor: submitting ? "wait" : "pointer",
-          }}
-        >
-          {submitting ? "Saving..." : "Add stock"}
-        </button>
-      </form>
+          <label className="field">
+            <span>Quantity to add</span>
+            <input
+              className="input"
+              type="number"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="Whole number > 0"
+            />
+          </label>
 
-      {message && (
-        <div
-          role="status"
-          style={{
-            padding: "12px",
-            marginBottom: "20px",
-            borderRadius: "6px",
-            backgroundColor: message.type === "success" ? "#e8f5e9" : "#fdecea",
-            color: message.type === "success" ? "#1b5e20" : "#8a1c1c",
-            border: `1px solid ${message.type === "success" ? "#a5d6a7" : "#f5c2c7"}`,
-          }}
-        >
-          {message.text}
-        </div>
-      )}
+          <button type="submit" disabled={submitting} className="btn btn-primary">
+            {submitting ? "Saving..." : "Add stock"}
+          </button>
+        </form>
 
-      <h2>Current stock</h2>
-      {loading ? (
-        <p>Loading stock...</p>
-      ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
-          <thead>
-            <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-              <th style={{ padding: "8px" }}>Item</th>
-              <th style={{ padding: "8px" }}>Amount</th>
-              <th style={{ padding: "8px" }}>Unit</th>
-              <th style={{ padding: "8px" }}>Min target (5 Large)</th>
-              <th style={{ padding: "8px" }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ITEMS.map((itemKey) => {
-              const target = LOW_STOCK_THRESHOLDS[itemKey];
-              const isLow = stock[itemKey] < target;
-              return (
-                <tr key={itemKey} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                  <td style={{ padding: "8px", textTransform: "capitalize" }}>{itemKey}</td>
-                  <td style={{ padding: "8px" }}>{stock[itemKey]}</td>
-                  <td style={{ padding: "8px" }}>{ITEM_UNITS[itemKey]}</td>
-                  <td style={{ padding: "8px" }}>{target}</td>
-                  <td style={{ padding: "8px" }}>
-                    <span
-                      style={{
-                        padding: "2px 8px",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        backgroundColor: isLow ? "#fdecea" : "#e8f5e9",
-                        color: isLow ? "#8a1c1c" : "#1b5e20",
-                      }}
-                    >
-                      {isLow ? "LOW" : "OK"}
-                    </span>
-                  </td>
+        {message && (
+          <div
+            role="status"
+            className={`alert ${message.type === "success" ? "alert-success" : "alert-error"}`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        <h2 className="section-title">Current stock</h2>
+        {!loading && (
+          <div className="stats-grid" style={{ maxWidth: "460px", marginTop: "8px" }}>
+            <div className="stat-card">
+              <span className="stat-label">Small packages ready</span>
+              <strong className="stat-value">{capacity.small}</strong>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Large packages ready</span>
+              <strong className="stat-value">{capacity.large}</strong>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <p className="page-subtitle">Loading stock...</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Amount</th>
+                  <th>Unit</th>
+                  <th>Min target (5 Large)</th>
+                  <th>Status</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+              </thead>
+              <tbody>
+                {ITEMS.map((itemKey) => {
+                  const target = LOW_STOCK_THRESHOLDS[itemKey];
+                  const isLow = stock[itemKey] < target;
+                  return (
+                    <tr key={itemKey}>
+                      <td style={{ textTransform: "capitalize" }}><strong>{itemKey}</strong></td>
+                      <td>{stock[itemKey]}</td>
+                      <td>{ITEM_UNITS[itemKey]}</td>
+                      <td>{target}</td>
+                      <td>
+                        <span className={`badge ${isLow ? "badge-danger" : "badge-ok"}`}>
+                          {isLow ? "LOW" : "OK"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      <h2>Package sizes</h2>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead>
-          <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-            <th style={{ padding: "8px" }}>Package</th>
-            <th style={{ padding: "8px" }}>Family size</th>
-            {ITEMS.map((itemKey) => (
-              <th key={itemKey} style={{ padding: "8px", textTransform: "capitalize" }}>
-                {itemKey} ({ITEM_UNITS[itemKey]})
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr style={{ borderBottom: "1px solid #e6ebf1" }}>
-            <td style={{ padding: "8px", fontWeight: 600 }}>Small</td>
-            <td style={{ padding: "8px" }}>1 to 4 members</td>
-            {ITEMS.map((itemKey) => (
-              <td key={itemKey} style={{ padding: "8px" }}>
-                {SMALL_PACKAGE[itemKey]}
-              </td>
-            ))}
-          </tr>
-          <tr style={{ borderBottom: "1px solid #e6ebf1" }}>
-            <td style={{ padding: "8px", fontWeight: 600 }}>Large</td>
-            <td style={{ padding: "8px" }}>5 or more members</td>
-            {ITEMS.map((itemKey) => (
-              <td key={itemKey} style={{ padding: "8px" }}>
-                {LARGE_PACKAGE[itemKey]}
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-    </main>
+        <h2 className="section-title">Package sizes</h2>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Package</th>
+                <th>Family size</th>
+                {ITEMS.map((itemKey) => (
+                  <th key={itemKey} style={{ textTransform: "capitalize" }}>
+                    {itemKey} ({ITEM_UNITS[itemKey]})
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Small</strong></td>
+                <td>1 to 4 members</td>
+                {ITEMS.map((itemKey) => (
+                  <td key={itemKey}>{SMALL_PACKAGE[itemKey]}</td>
+                ))}
+              </tr>
+              <tr>
+                <td><strong>Large</strong></td>
+                <td>5 or more members</td>
+                {ITEMS.map((itemKey) => (
+                  <td key={itemKey}>{LARGE_PACKAGE[itemKey]}</td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </>
   );
 }
