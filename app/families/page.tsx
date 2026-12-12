@@ -27,6 +27,9 @@ export default function FamiliesPage() {
   const [members, setMembers] = useState("");
   const [income, setIncome] = useState("");
   const [families, setFamilies] = useState<Family[]>([]);
+  const [search, setSearch] = useState("");
+  const [areaFilter, setAreaFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [role, setRole] = useState<"supervisor" | "volunteer">("volunteer");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -269,64 +272,122 @@ export default function FamiliesPage() {
       )}
 
       <h2>Registered families ({families.length})</h2>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "10px",
+          marginBottom: "12px",
+        }}
+      >
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name or masked CNIC..."
+          style={{ padding: "8px", minWidth: "220px" }}
+        />
+        <select
+          value={areaFilter}
+          onChange={(e) => setAreaFilter(e.target.value)}
+          style={{ padding: "8px" }}
+        >
+          <option value="all">All areas</option>
+          {AREAS.map((areaOption) => (
+            <option key={areaOption} value={areaOption}>
+              {areaOption}
+            </option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          style={{ padding: "8px" }}
+        >
+          <option value="all">All statuses</option>
+          <option value="eligible">eligible</option>
+          <option value="review">review</option>
+          <option value="not_eligible">not eligible</option>
+        </select>
+      </div>
+
       {loading ? (
         <p>Loading families...</p>
       ) : families.length === 0 ? (
         <p>No families registered yet.</p>
-      ) : (
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            marginTop: "8px",
-          }}
-        >
-          <thead>
-            <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
-              <th style={{ padding: "8px" }}>Name</th>
-              <th style={{ padding: "8px" }}>CNIC</th>
-              <th style={{ padding: "8px" }}>Area</th>
-              <th style={{ padding: "8px" }}>Members</th>
-              <th style={{ padding: "8px" }}>Status</th>
-              <th style={{ padding: "8px" }}>Approval</th>
-            </tr>
-          </thead>
-          <tbody>
-            {families.map((family) => (
-              <tr key={family.cnic} style={{ borderBottom: "1px solid #e6ebf1" }}>
-                <td style={{ padding: "8px" }}>{family.name}</td>
-                <td style={{ padding: "8px" }}>{maskCnic(family.cnic)}</td>
-                <td style={{ padding: "8px" }}>{family.area}</td>
-                <td style={{ padding: "8px" }}>{family.members}</td>
-                <td style={{ padding: "8px" }}>{formatStatusLabel(family.status)}</td>
-                <td style={{ padding: "8px" }}>
-                  {family.approvedBy ? (
-                    <span>Approved by {family.approvedBy}</span>
-                  ) : family.status === "review" && role === "supervisor" ? (
-                    <button
-                      type="button"
-                      disabled={approvingCnic === family.cnic}
-                      onClick={() => handleApprove(family.cnic)}
-                      style={{
-                        padding: "6px 12px",
-                        backgroundColor: "#1b5e20",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {approvingCnic === family.cnic ? "Approving..." : "Approve"}
-                    </button>
-                  ) : (
-                    <span>—</span>
-                  )}
-                </td>
+      ) : (() => {
+        const query = search.trim().toLowerCase();
+        const filtered = families.filter((family) => {
+          if (areaFilter !== "all" && family.area !== areaFilter) return false;
+          if (statusFilter !== "all" && family.status !== statusFilter) return false;
+          if (query) {
+            const masked = maskCnic(family.cnic).toLowerCase();
+            if (!family.name.toLowerCase().includes(query) && !masked.includes(query)) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          return <p>No matching families found.</p>;
+        }
+
+        return (
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              marginTop: "8px",
+            }}
+          >
+            <thead>
+              <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
+                <th style={{ padding: "8px" }}>Name</th>
+                <th style={{ padding: "8px" }}>CNIC</th>
+                <th style={{ padding: "8px" }}>Area</th>
+                <th style={{ padding: "8px" }}>Members</th>
+                <th style={{ padding: "8px" }}>Status</th>
+                <th style={{ padding: "8px" }}>Approval</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            </thead>
+            <tbody>
+              {filtered.map((family) => (
+                <tr key={family.cnic} style={{ borderBottom: "1px solid #e6ebf1" }}>
+                  <td style={{ padding: "8px" }}>{family.name}</td>
+                  <td style={{ padding: "8px" }}>{maskCnic(family.cnic)}</td>
+                  <td style={{ padding: "8px" }}>{family.area}</td>
+                  <td style={{ padding: "8px" }}>{family.members}</td>
+                  <td style={{ padding: "8px" }}>{formatStatusLabel(family.status)}</td>
+                  <td style={{ padding: "8px" }}>
+                    {family.approvedBy ? (
+                      <span>Approved by {family.approvedBy}</span>
+                    ) : family.status === "review" && role === "supervisor" ? (
+                      <button
+                        type="button"
+                        disabled={approvingCnic === family.cnic}
+                        onClick={() => handleApprove(family.cnic)}
+                        style={{
+                          padding: "6px 12px",
+                          backgroundColor: "#1b5e20",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "4px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {approvingCnic === family.cnic ? "Approving..." : "Approve"}
+                      </button>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+      })()}
     </main>
   );
 }

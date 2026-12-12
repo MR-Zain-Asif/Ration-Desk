@@ -21,6 +21,21 @@ type IssuedSlip = {
   packageAmounts: Record<Item, number>;
 };
 
+type DistributionHistoryItem = {
+  slip: string;
+  cnic: string;
+  date: string;
+  package: Record<Item, number>;
+};
+
+function getHistoryFromData(data: DeskData | undefined): DistributionHistoryItem[] {
+  if (!data || typeof data !== "object" || !("distributions" in data)) {
+    return [];
+  }
+  const raw = (data as { distributions?: unknown }).distributions;
+  return Array.isArray(raw) ? (raw as DistributionHistoryItem[]) : [];
+}
+
 function getTodayLocalIso(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -40,6 +55,7 @@ export default function DistributionPage() {
     daal: 0,
   });
   const [lowItems, setLowItems] = useState<Item[]>([]);
+  const [deskData, setDeskData] = useState<DeskData | undefined>(undefined);
   const [slip, setSlip] = useState<IssuedSlip | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,6 +67,7 @@ export default function DistributionPage() {
         const res = await fetch("/api/desk");
         const json = (await res.json()) as { ok: boolean; data?: DeskData; error?: string };
         if (json.ok && json.data) {
+          setDeskData(json.data);
           const desk = createRationDesk(json.data);
           setStock(desk.getStock());
           setLowItems(desk.getLowStockItems());
@@ -92,6 +109,7 @@ export default function DistributionPage() {
         return;
       }
 
+      setDeskData(json.data);
       const desk = createRationDesk(json.data);
       const family = desk.getFamily(cleanCnic);
       setStock(desk.getStock());
@@ -238,7 +256,7 @@ export default function DistributionPage() {
       {loading ? (
         <p>Loading stock...</p>
       ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px" }}>
           <thead>
             <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
               <th style={{ padding: "8px" }}>Item</th>
@@ -257,6 +275,47 @@ export default function DistributionPage() {
           </tbody>
         </table>
       )}
+
+      <h2>Recent ration slips</h2>
+      {loading ? (
+        <p>Loading history...</p>
+      ) : (() => {
+        const desk = createRationDesk(deskData);
+        const history = [...getHistoryFromData(deskData)].reverse();
+        if (history.length === 0) {
+          return <p>No rations distributed yet.</p>;
+        }
+        return (
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ textAlign: "left", borderBottom: "2px solid #d7dce3" }}>
+                <th style={{ padding: "8px" }}>Slip</th>
+                <th style={{ padding: "8px" }}>Family</th>
+                <th style={{ padding: "8px" }}>CNIC</th>
+                <th style={{ padding: "8px" }}>Area</th>
+                <th style={{ padding: "8px" }}>Date</th>
+                <th style={{ padding: "8px" }}>Package</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((entry) => {
+                const family = desk.getFamily(entry.cnic);
+                const size = entry.package.flour >= 20 ? "Large" : "Small";
+                return (
+                  <tr key={entry.slip} style={{ borderBottom: "1px solid #e6ebf1" }}>
+                    <td style={{ padding: "8px", fontWeight: 600 }}>{entry.slip}</td>
+                    <td style={{ padding: "8px" }}>{family ? family.name : "Unknown"}</td>
+                    <td style={{ padding: "8px" }}>{maskCnic(entry.cnic)}</td>
+                    <td style={{ padding: "8px" }}>{family ? family.area : "—"}</td>
+                    <td style={{ padding: "8px" }}>{entry.date}</td>
+                    <td style={{ padding: "8px" }}>{size}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        );
+      })()}
     </main>
   );
 }
