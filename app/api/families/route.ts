@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadDeskFromDb, registerFamilyInDb } from "@/lib/db";
 import type { FamilyInput } from "@/lib/ration-desk";
-import { getSignedInUser } from "@/lib/supabase-auth";
+import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
   try {

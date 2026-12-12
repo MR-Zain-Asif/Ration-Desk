@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadDeskFromDb } from "@/lib/db";
-import { getSignedInUser } from "@/lib/supabase-auth";
+import { getSignedInUser } from "@/lib/neon-auth";
 
 export const dynamic = "force-dynamic";
 

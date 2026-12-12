@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { authClient } from "@/lib/neon-auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,14 +19,13 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { error: signInError } = await authClient.signIn.email({
         email: email.trim(),
         password,
       });
 
       if (signInError) {
-        setError(signInError.message);
+        setError(signInError.message ?? "Could not sign in.");
         return;
       }
 

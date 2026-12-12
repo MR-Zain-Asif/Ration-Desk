@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { authClient } from "@/lib/neon-auth-client";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -41,8 +41,7 @@ export default function Nav() {
 
   async function handleSignOut() {
     try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
+      await authClient.signOut();
     } finally {
       router.push("/login");
       router.refresh();

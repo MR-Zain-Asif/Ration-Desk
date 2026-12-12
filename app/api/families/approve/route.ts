@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeApprovalRequest } from "@/lib/auth-rules";
 import { approveFamilyInDb, loadDeskFromDb } from "@/lib/db";
-import { getSignedInUser } from "@/lib/supabase-auth";
+import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
   try {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { authClient } from "@/lib/neon-auth-client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -20,30 +20,19 @@ export default function SignupPage() {
     setMessage(null);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await authClient.signUp.email({
+        name: name.trim() || email.trim(),
         email: email.trim(),
         password,
-        options: {
-          data: { name: name.trim() || undefined },
-        },
       });
 
       if (error) {
-        setMessage({ type: "error", text: error.message });
+        setMessage({ type: "error", text: error.message ?? "Could not create account." });
         return;
       }
 
-      if (data.session) {
-        router.push("/families");
-        router.refresh();
-        return;
-      }
-
-      setMessage({
-        type: "success",
-        text: "Account created. You can now sign in.",
-      });
+      router.push("/families");
+      router.refresh();
     } catch (err) {
       setMessage({
         type: "error",
@@ -73,6 +62,7 @@ export default function SignupPage() {
           <span>Your name</span>
           <input
             type="text"
+            required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Ayesha Khan"
@@ -97,7 +87,7 @@ export default function SignupPage() {
           <input
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={{ padding: "8px" }}

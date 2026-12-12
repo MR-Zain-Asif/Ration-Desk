@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { addStockInDb, loadDeskFromDb } from "@/lib/db";
-import { getSignedInUser } from "@/lib/supabase-auth";
+import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
   try {

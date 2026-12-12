@@ -5,14 +5,16 @@
 > A plan says HOW. Do not add new rules here. If a rule is missing, add it to the spec first.
 
 ## 1. Approach
-Integrate **Supabase Auth** using `@supabase/ssr` alongside `@supabase/supabase-js` (from Level 2) for secure cookie-based email/password authentication in Next.js App Router. Put pure role-checking logic (`parseSupervisorEmails`, `canApprove`, `getUserRole`) in `lib/auth-rules.ts` and add a pure `approveFamily(cnic, approvedBy)` rule method to `lib/ration-desk.ts` while keeping every existing function signature and return type 100% unchanged for hidden tests. Protect pages via `middleware.ts` (redirecting signed-out visitors to `/login`) and verify the user's server session (`supabase.auth.getUser()`) in every `/api/...` route — specifically enforcing `canApprove(user.email, process.env.SUPERVISOR_EMAILS)` inside `POST /api/families/approve` so volunteers receive `403 Forbidden` even on direct API calls.
+Integrate **Neon Auth** (`@neon/auth`, managed Better Auth) for email/password authentication alongside **Supabase Postgres** (`lib/db.ts`) for all desk data. Put pure role-checking logic (`parseSupervisorEmails`, `canApprove`, `getUserRole`, `authorizeApprovalRequest`) in `lib/auth-rules.ts` and `approveFamily(cnic, approvedBy)` in `lib/ration-desk.ts` while keeping every existing contract signature unchanged. Expose Neon Auth via a lazy `getNeonAuth()` helper in `lib/neon-auth.ts`, `/api/auth/[...path]/route.ts`, and `lib/neon-auth-client.ts` (`createAuthClient()`), protect pages via `middleware.ts`, and enforce `getSignedInUser()` + `SUPERVISOR_EMAILS` in every `/api/...` route.
 
 ## 2. Files
 | File | New or changed | What it does |
 |---|---|---|
 | `lib/auth-rules.ts` | new | Pure `canApprove(email, supervisorsEnv)` and `getUserRole(email, supervisorsEnv)` helpers |
 | `lib/ration-desk.ts` | changed | Adds `approveFamily(cnic, approvedBy)` and optional `approvedBy?: string` on `Family`, preserving all existing contract signatures |
-| `lib/supabase-auth.ts` | new | Lazy browser & server cookie clients via `@supabase/ssr` plus `requireServerUser()` helper |
+| `lib/neon-auth.ts` | new | Lazy server-only `createNeonAuth` instance + `getSignedInUser()` session helper |
+| `lib/neon-auth-client.ts` | new | Client-side `createAuthClient()` from `@neon/auth/next` for sign-in, sign-up, and sign-out |
+| `app/api/auth/[...path]/route.ts` | new | Proxies Neon Auth endpoints (`/api/auth/sign-in`, `/api/auth/sign-up`, etc.) |
 | `lib/db.ts` | changed | Adds `approveFamilyInDb(cnic, approvedBy)` updating `families.status = 'eligible'` and `families.approved_by` |
 | `middleware.ts` | new | Refreshes Supabase Auth cookies and redirects signed-out requests for protected pages to `/login` |
 | `app/login/page.tsx` | new | Email & password Sign in screen with link to `/signup` |
