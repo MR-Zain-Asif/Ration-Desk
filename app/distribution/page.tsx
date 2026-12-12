@@ -3,8 +3,10 @@
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import {
+  buildDistributionHistoryCsv,
   filterPickerFamilies,
   getPackageReadiness,
+  getTodayDistributionStats,
   getUnservedEligibleFamilies,
 } from "@/lib/distribution-helpers";
 import {
@@ -98,6 +100,7 @@ export default function DistributionPage() {
   const desk = createRationDesk(deskData);
   const selectedMonth = date.slice(0, 7);
   const unservedEligible = getUnservedEligibleFamilies(deskData, selectedMonth);
+  const todayStats = getTodayDistributionStats(deskData, getTodayLocalIso());
   const filteredPicker = filterPickerFamilies(unservedEligible, cnic);
   const selectedFamily = desk.getFamily(cnic.trim());
   const readiness =
@@ -168,6 +171,17 @@ export default function DistributionPage() {
     }
   }
 
+  function handleDownloadSlipsCsv() {
+    const csv = buildDistributionHistoryCsv(deskData);
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ration-slips-${selectedMonth}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <>
       <Nav />
@@ -179,6 +193,23 @@ export default function DistributionPage() {
             <strong>{selectedMonth}</strong>, or type a CNIC directly.
           </p>
         </div>
+
+        {!loading && (
+          <div className="stats-grid no-print" style={{ maxWidth: "560px", marginTop: 0 }}>
+            <div className="stat-card">
+              <span className="stat-label">Slips issued today</span>
+              <strong className="stat-value">{todayStats.totalToday}</strong>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Small packages today</span>
+              <strong className="stat-value">{todayStats.smallToday}</strong>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Large packages today</span>
+              <strong className="stat-value">{todayStats.largeToday}</strong>
+            </div>
+          </div>
+        )}
 
         {!loading && lowItems.length > 0 && (
           <div role="alert" className="alert alert-warn no-print">
@@ -326,30 +357,28 @@ export default function DistributionPage() {
         )}
 
         {slip && (
-          <section
-            aria-label="Ration slip"
-            className="card"
-            style={{
-              maxWidth: "500px",
-              marginBottom: "24px",
-              backgroundColor: "var(--success-soft)",
-              borderColor: "var(--success-border)",
-            }}
-          >
-            <h2 style={{ marginTop: 0 }}>Ration slip: {slip.slip}</h2>
-            <p><strong>Family:</strong> {slip.familyName}</p>
-            <p><strong>CNIC:</strong> {slip.maskedCnic}</p>
-            <p><strong>Area:</strong> {slip.area}</p>
-            <p><strong>Date:</strong> {slip.date}</p>
-            <p><strong>Package:</strong> {slip.packageSize}</p>
-            <ul>
+          <section aria-label="Ration slip" className="slip-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 style={{ margin: 0, fontSize: "20px" }}>Ration slip: {slip.slip}</h2>
+              <span className="badge badge-ok">{slip.packageSize}</span>
+            </div>
+            <hr className="slip-divider" />
+            <div className="form-grid-2" style={{ fontSize: "14px", gap: "8px" }}>
+              <div><strong>Family:</strong> {slip.familyName}</div>
+              <div><strong>CNIC:</strong> {slip.maskedCnic}</div>
+              <div><strong>Area:</strong> {slip.area}</div>
+              <div><strong>Date:</strong> {slip.date}</div>
+            </div>
+            <hr className="slip-divider" />
+            <ul style={{ margin: "0 0 8px", paddingLeft: "18px", fontSize: "14px" }}>
               {ITEMS.map((itemKey) => (
                 <li key={itemKey}>
-                  {itemKey}: {slip.packageAmounts[itemKey]} {ITEM_UNITS[itemKey]}
+                  <strong style={{ textTransform: "capitalize" }}>{itemKey}:</strong>{" "}
+                  {slip.packageAmounts[itemKey]} {ITEM_UNITS[itemKey]}
                 </li>
               ))}
             </ul>
-            <div className="no-print" style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+            <div className="no-print" style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
               <button
                 type="button"
                 onClick={() => handleCopySlip(slip.slip)}
@@ -395,7 +424,26 @@ export default function DistributionPage() {
             </div>
           )}
 
-          <h2 className="section-title">Recent ration slips</h2>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              flexWrap: "wrap",
+            }}
+          >
+            <h2 className="section-title">Recent ration slips</h2>
+            {!loading && getHistoryFromData(deskData).length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadSlipsCsv}
+                className="btn btn-outline btn-sm"
+              >
+                Download Slips CSV
+              </button>
+            )}
+          </div>
           {loading ? (
             <p className="page-subtitle">Loading history...</p>
           ) : (() => {

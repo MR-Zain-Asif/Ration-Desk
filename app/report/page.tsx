@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import { buildMonthlyReportCsv } from "@/lib/csv";
+import { getAreaCoverageSummary } from "@/lib/distribution-helpers";
 import {
-  AREAS,
   createRationDesk,
   ITEM_UNITS,
   ITEMS,
@@ -23,6 +23,7 @@ export default function ReportPage() {
   const [month, setMonth] = useState(getCurrentMonthIso);
   const [savedData, setSavedData] = useState<DeskData | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [copiedUnserved, setCopiedUnserved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export default function ReportPage() {
 
   const desk = createRationDesk(savedData);
   const report = desk.getMonthlyReport(month);
+  const coverage = getAreaCoverageSummary(savedData, month);
 
   function handleDownloadCsv() {
     const csv = buildMonthlyReportCsv(month, report, (cnic) => desk.getFamily(cnic));
@@ -56,6 +58,19 @@ export default function ReportPage() {
     link.download = `ration-report-${month}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleCopyUnserved() {
+    const lines = report.notServed.map((cnic) => {
+      const f = desk.getFamily(cnic);
+      return `${f ? f.name : "Unknown"} | ${maskCnic(cnic)} | ${f ? f.area : "—"}`;
+    });
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedUnserved(true);
+    } catch {
+      setCopiedUnserved(false);
+    }
   }
 
   return (
@@ -119,13 +134,38 @@ export default function ReportPage() {
                   <tr>
                     <th>Area</th>
                     <th>Families served</th>
+                    <th>Eligible coverage</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {AREAS.map((area) => (
-                    <tr key={area}>
-                      <td><strong>{area}</strong></td>
-                      <td>{report.byArea[area]}</td>
+                  {coverage.map((row) => (
+                    <tr key={row.area}>
+                      <td><strong>{row.area}</strong></td>
+                      <td>{row.served}</td>
+                      <td style={{ minWidth: "200px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                          <div
+                            style={{
+                              flex: 1,
+                              height: "8px",
+                              borderRadius: "999px",
+                              backgroundColor: "#e2e8f0",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${Math.min(100, row.percent)}%`,
+                                height: "100%",
+                                backgroundColor: "var(--primary)",
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                            {row.served} / {row.eligibleTotal} ({row.percent}%)
+                          </span>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -154,9 +194,28 @@ export default function ReportPage() {
               </table>
             </div>
 
-            <h2 className="section-title">
-              Eligible families not served ({report.notServed.length})
-            </h2>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
+              <h2 className="section-title">
+                Eligible families not served ({report.notServed.length})
+              </h2>
+              {report.notServed.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCopyUnserved}
+                  className="btn btn-outline btn-sm"
+                >
+                  {copiedUnserved ? "Copied list!" : "Copy Unserved List"}
+                </button>
+              )}
+            </div>
             {report.notServed.length === 0 ? (
               <p className="page-subtitle">
                 All eligible families have been served in {month} (or none registered yet).

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApprovalRequest } from "@/lib/auth-rules";
-import { approveFamilyInDb, loadDeskFromDb } from "@/lib/db";
+import { approveFamilyInDb, loadDeskFromDb, sanitizeDeskDataForClient } from "@/lib/db";
 import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
@@ -18,10 +18,13 @@ export async function POST(request: Request) {
       return NextResponse.json(result, { status: 400 });
     }
 
-    const data = await loadDeskFromDb();
+    const data = sanitizeDeskDataForClient(await loadDeskFromDb());
     return NextResponse.json({ ...result, data });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to approve family.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error("POST /api/families/approve failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "Could not approve family. Please try again." },
+      { status: 500 }
+    );
   }
 }

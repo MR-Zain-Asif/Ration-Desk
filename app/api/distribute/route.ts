@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { distributeInDb, loadDeskFromDb } from "@/lib/db";
+import { distributeInDb, loadDeskFromDb, sanitizeDeskDataForClient } from "@/lib/db";
 import { getSignedInUser } from "@/lib/neon-auth";
 
 export async function POST(request: Request) {
@@ -14,10 +14,13 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return NextResponse.json(result, { status: 400 });
     }
-    const data = await loadDeskFromDb();
+    const data = sanitizeDeskDataForClient(await loadDeskFromDb());
     return NextResponse.json({ ...result, data });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to distribute ration.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error("POST /api/distribute failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "Could not distribute ration. Please try again." },
+      { status: 500 }
+    );
   }
 }

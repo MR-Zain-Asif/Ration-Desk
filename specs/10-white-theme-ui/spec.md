@@ -13,7 +13,7 @@ Volunteers use Ration Desk throughout distribution day, so every screen should l
 - As a volunteer opening the app, I want a dedicated Hero section on the home screen with clear action buttons and live desk metrics, so that I can jump straight to registering families, reviewing borderline cases, or handing out ration.
 
 ## 3. Rules
-- U12: The entire app uses a pure white background (`#ffffff`) with high-contrast dark slate text, soft card borders, clean tables, and print-friendly slip styles, keeping all business rules and masked CNICs intact.
+- U12: The entire app uses a pure white background (`#ffffff`) with high-contrast dark slate text, soft card borders, two-column form grids on desktop, receipt-style ration slips, clean tables, and print-friendly slip styles, keeping all business rules and masked CNICs intact.
 - U13: The Home screen features a dedicated Hero section with a title, short description, primary action buttons (Register Family, Give Ration, Review Queue), live overview metrics, and a clear 4-step workflow guide.
 
 ## 4. Acceptance criteria
@@ -33,3 +33,4 @@ Volunteers use Ration Desk throughout distribution day, so every screen should l
 
 ## 8. Change log
 - v1 (2026-12-13): first version
+- v2 (2026-12-13): added two-column form grid, receipt-style ration slip card, and rounded user pill polish
