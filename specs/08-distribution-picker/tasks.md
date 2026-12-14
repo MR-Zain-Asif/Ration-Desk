@@ -7,3 +7,4 @@
 - [x] 3 (U4, U5, U6): Add CNIC popup picker, package readiness preview, and Copy/Print slip buttons to `app/distribution/page.tsx` | Files: `app/distribution/page.tsx` | Done when: clicking a family in the popup fills the CNIC box and previews stock readiness
 - [x] 4 (U7): Add Min target and `LOW`/`OK` status badges to `app/stock/page.tsx` | Files: `app/stock/page.tsx` | Done when: Stock table shows target thresholds and `LOW`/`OK` badges
 - [x] Last: run `npm test` and `npm run build`, set spec status to Done | Done when: both are green
+- [ ] 5 (U4, R9): Keep selected CNIC masked (`maskCnic`) inside the Distribution input box and remove raw CNIC from URL navigation | Files: `app/distribution/page.tsx` | Done when: selecting a family shows `42101-*******-1` in the box and still distributes cleanly

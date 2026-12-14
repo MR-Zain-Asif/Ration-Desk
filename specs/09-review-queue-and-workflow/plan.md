@@ -26,9 +26,9 @@ Uses existing `DeskData`, `Family`, `SMALL_PACKAGE`, and `LARGE_PACKAGE`.
 | `getPackageCapacity(stock)` | `Record<Item, number>` | `{ small: number; large: number }` | U11 |
 
 ## 5. Screens
-- **Review Queue (`/review`)**: Lists `review` families with Name, Masked CNIC, Area, Members, Income, Income/Person, and (for supervisors) **Approve** + **Approve & Give Ration** buttons.
-- **Families (`/families`)**: Adds **Give Ration** link to `/distribution?cnic=...` for `eligible` families.
-- **Distribution (`/distribution`)**: Pre-fills CNIC if `?cnic=` is present in URL.
+- **Review Queue (`/review`)**: Lists `review` families with Name, Masked CNIC, Area, Members, Income, Income/Person, and (for supervisors) **Approve** + **Approve & Give Ration** buttons (passing selection via `sessionStorage`, never in URL).
+- **Families (`/families`)**: Adds **Give Ration** button that stores selection in `sessionStorage` and routes to `/distribution` without exposing raw CNIC in the URL.
+- **Distribution (`/distribution`)**: Reads pending selection from `sessionStorage` on mount and displays only `maskCnic(...)` in the input box.
 - **Stock (`/stock`)**: Shows `Can make: X Small packages | Y Large packages`.
 
 ## 6. Test plan

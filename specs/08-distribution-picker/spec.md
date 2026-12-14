@@ -14,7 +14,7 @@ Typing a 15-character CNIC manually on distribution day is slow and error-prone 
 - As a desk volunteer, I want to copy or print an issued ration slip and see clear `LOW` / `OK` status badges next to each item on the Stock screen, so that daily distribution and restocking are faster.
 
 ## 3. Rules
-- U4: Focusing or typing in the Distribution CNIC input opens a popup list of `eligible` families who have not received ration in the selected date's calendar month (`YYYY-MM`), filtering by name, area, or masked CNIC while always displaying masked CNICs (`42101-*******-1`) and keeping manual CNIC entry available.
+- U4: Focusing or typing in the Distribution CNIC input opens a popup list of `eligible` families who have not received ration in the selected date's calendar month (`YYYY-MM`), filtering by name, area, or masked CNIC while always displaying masked CNICs (`42101-*******-1`) both in the popup and inside the CNIC input box after selection (never revealing the full CNIC on screen) and keeping manual CNIC entry available.
 - U5: Selecting or typing a registered eligible family shows a live preview of their required `Small` or `Large` package amounts alongside current stock, highlighting any insufficient item before submission.
 - U6: Every issued ration slip card provides a one-click Copy Slip Number action and Print Slip action.
 - U7: The Stock table displays each item's minimum target (5 Large packages: `100, 50, 20, 20, 20`) and a `LOW` or `OK` status badge.
@@ -40,3 +40,4 @@ Typing a 15-character CNIC manually on distribution day is slow and error-prone 
 
 ## 8. Change log
 - v1 (2026-12-12): first version
+- v2 (2026-12-14): display masked CNIC inside the Distribution input box when picking a family and never expose raw CNIC in the URL bar

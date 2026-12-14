@@ -7,3 +7,4 @@
 - [x] 3 (U8, U9): Build `/review` page with Approve and Approve & Give Ration workflow, and add Review Queue to `Nav.tsx` | Files: `app/review/page.tsx`, `app/components/Nav.tsx` | Done when: supervisor can approve and jump to `/distribution?cnic=...`
 - [x] 4 (U10, U11): Add Give Ration shortcut on `/families`, `?cnic=` pre-fill on `/distribution`, and package capacity card on `/stock` | Files: `app/families/page.tsx`, `app/distribution/page.tsx`, `app/stock/page.tsx` | Done when: end-to-end flow and capacity card work in browser
 - [x] Last: run `npm test` and `npm run build`, set spec status to Done | Done when: both are green
+- [ ] 5 (U9, U10, R9): Pass selected family from `/review` and `/families` to `/distribution` via `sessionStorage` instead of `?cnic=` URL params | Files: `app/review/page.tsx`, `app/families/page.tsx`, `app/distribution/page.tsx` | Done when: raw CNIC never appears in URL or input box
