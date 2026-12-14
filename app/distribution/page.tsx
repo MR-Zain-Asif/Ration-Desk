@@ -51,8 +51,11 @@ function getTodayLocalIso(): string {
   return `${year}-${month}-${day}`;
 }
 
+const SELECTED_CNIC_KEY = "ration-desk-selected-cnic";
+
 export default function DistributionPage() {
-  const [cnic, setCnic] = useState("");
+  const [cnicInput, setCnicInput] = useState("");
+  const [selectedCnic, setSelectedCnic] = useState<string | null>(null);
   const [date, setDate] = useState(getTodayLocalIso);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [stock, setStock] = useState<Record<Item, number>>({
@@ -71,9 +74,15 @@ export default function DistributionPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const queryCnic = new URLSearchParams(window.location.search).get("cnic");
-    if (queryCnic) {
-      setCnic(queryCnic);
+    try {
+      const pendingCnic = window.sessionStorage.getItem(SELECTED_CNIC_KEY);
+      if (pendingCnic) {
+        window.sessionStorage.removeItem(SELECTED_CNIC_KEY);
+        setSelectedCnic(pendingCnic);
+        setCnicInput(maskCnic(pendingCnic));
+      }
+    } catch {
+      // Ignore storage access errors
     }
 
     async function load() {
@@ -101,8 +110,9 @@ export default function DistributionPage() {
   const selectedMonth = date.slice(0, 7);
   const unservedEligible = getUnservedEligibleFamilies(deskData, selectedMonth);
   const todayStats = getTodayDistributionStats(deskData, getTodayLocalIso());
-  const filteredPicker = filterPickerFamilies(unservedEligible, cnic);
-  const selectedFamily = desk.getFamily(cnic.trim());
+  const filteredPicker = filterPickerFamilies(unservedEligible, selectedCnic ? "" : cnicInput);
+  const activeCnic = selectedCnic ?? cnicInput.trim();
+  const selectedFamily = desk.getFamily(activeCnic);
   const readiness =
     selectedFamily && selectedFamily.status === "eligible"
       ? getPackageReadiness(selectedFamily.members, stock)
@@ -115,7 +125,7 @@ export default function DistributionPage() {
     setPickerOpen(false);
 
     try {
-      const cleanCnic = cnic.trim();
+      const cleanCnic = activeCnic;
       const res = await fetch("/api/distribute", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -154,7 +164,8 @@ export default function DistributionPage() {
           packageAmounts: json.package,
         });
       }
-      setCnic("");
+      setSelectedCnic(null);
+      setCnicInput("");
     } catch {
       setError("Network error while distributing ration.");
     } finally {
@@ -227,14 +238,15 @@ export default function DistributionPage() {
               className="input"
               type="text"
               autoComplete="off"
-              value={cnic}
+              value={cnicInput}
               onFocus={() => setPickerOpen(true)}
               onBlur={() => setPickerOpen(false)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setPickerOpen(false);
               }}
               onChange={(e) => {
-                setCnic(e.target.value);
+                setSelectedCnic(null);
+                setCnicInput(e.target.value);
                 setPickerOpen(true);
               }}
               placeholder="Click to choose or type 42101-1234567-1"
@@ -276,7 +288,8 @@ export default function DistributionPage() {
                         type="button"
                         onMouseDown={(e) => {
                           e.preventDefault();
-                          setCnic(family.cnic);
+                          setSelectedCnic(family.cnic);
+                          setCnicInput(maskCnic(family.cnic));
                           setPickerOpen(false);
                         }}
                         style={{

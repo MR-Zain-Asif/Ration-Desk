@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import Nav from "@/app/components/Nav";
 import { getFamilyMonthSlipMap } from "@/lib/distribution-helpers";
@@ -33,6 +33,7 @@ function getStatusBadgeClass(status: Status): string {
 }
 
 export default function FamiliesPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [cnic, setCnic] = useState("");
   const [phone, setPhone] = useState("");
@@ -165,6 +166,15 @@ export default function FamiliesPage() {
     } finally {
       setApprovingCnic(null);
     }
+  }
+
+  function goToDistribution(targetCnic: string) {
+    try {
+      window.sessionStorage.setItem("ration-desk-selected-cnic", targetCnic);
+    } catch {
+      // Ignore storage errors
+    }
+    router.push("/distribution");
   }
 
   return (
@@ -362,9 +372,13 @@ export default function FamiliesPage() {
                             <span>
                               Approved by {family.approvedBy}{" "}
                               {!monthSlip && (
-                                <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => goToDistribution(family.cnic)}
+                                  className="btn btn-outline btn-sm"
+                                >
                                   Give Ration →
-                                </Link>
+                                </button>
                               )}
                             </span>
                           ) : family.status === "eligible" ? (
@@ -373,9 +387,13 @@ export default function FamiliesPage() {
                                 Done
                               </span>
                             ) : (
-                              <Link href={`/distribution?cnic=${encodeURIComponent(family.cnic)}`}>
+                              <button
+                                type="button"
+                                onClick={() => goToDistribution(family.cnic)}
+                                className="btn btn-outline btn-sm"
+                              >
                                 Give Ration →
-                              </Link>
+                              </button>
                             )
                           ) : family.status === "review" && role === "supervisor" ? (
                             <button

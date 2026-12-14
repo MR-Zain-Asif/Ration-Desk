@@ -71,13 +71,18 @@ export default function ReviewQueuePage() {
 
       setQueue(getReviewFamilies(json.data));
       if (goToDistribution) {
-        router.push(`/distribution?cnic=${encodeURIComponent(targetCnic)}`);
+        try {
+          window.sessionStorage.setItem("ration-desk-selected-cnic", targetCnic);
+        } catch {
+          // Ignore storage errors
+        }
+        router.push("/distribution");
         return;
       }
 
       setMessage({
         type: "success",
-        text: `Approved by ${json.approvedBy}. Family is now eligible for distribution.`,
+        text: `Approved ${maskCnic(targetCnic)} by ${json.approvedBy}. Family is now eligible for distribution.`,
       });
     } catch {
       setMessage({ type: "error", text: "Network error while approving family." });

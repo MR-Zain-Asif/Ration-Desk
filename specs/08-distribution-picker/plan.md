@@ -24,7 +24,7 @@ Uses existing `DeskData`, `Family`, `LOW_STOCK_THRESHOLDS`, `SMALL_PACKAGE`, and
 | `getPackageReadiness(members, stock)` | `members: number`, `stock: Record<Item, number>` | `{ size: "Small" \| "Large", items: Array<{ item, needed, available, short }> }` | U5 |
 
 ## 5. Screens
-- **Distribution (`/distribution`)**: Focusing/typing in the CNIC box opens a floating popup list of unserved eligible families (`Name · Masked CNIC · Area · Small/Large`); clicking a family fills the CNIC box and closes the popup. Below the form, a Package Readiness card previews required amounts vs available stock. Issued slip cards include **Copy Slip #** and **Print Slip** buttons.
+- **Distribution (`/distribution`)**: Focusing/typing in the CNIC box opens a floating popup list of unserved eligible families (`Name · Masked CNIC · Area · Small/Large`); clicking a family stores the selected CNIC internally while displaying only `maskCnic(family.cnic)` (`42101-*******-1`) inside the input box and closes the popup. Below the form, a Package Readiness card previews required amounts vs available stock. Issued slip cards include **Copy Slip #** and **Print Slip** buttons.
 - **Stock (`/stock`)**: Stock table includes **Min target** (`100, 50, 20, 20, 20`) and **Status** (`LOW` / `OK`).
 
 ## 6. Test plan

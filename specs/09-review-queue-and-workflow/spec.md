@@ -15,8 +15,8 @@ When a family falls in the `review` range (Rs 8,001 to Rs 12,000 per person), vo
 
 ## 3. Rules
 - U8: The Review Queue lists only registered families whose status is `review` (in registration order), displaying Name, Masked CNIC, Area, Members, Monthly Income, and Income per Person.
-- U9: Only a `supervisor` can approve a `review` family (refusing `volunteer` requests on the server with `403`); approving promotes the family to `eligible` so it can immediately proceed to Distribution with its CNIC pre-selected.
-- U10: Unserved `eligible` families on the Families screen offer a direct shortcut to open Distribution with their CNIC pre-selected.
+- U9: Only a `supervisor` can approve a `review` family (refusing `volunteer` requests on the server with `403`); approving promotes the family to `eligible` so it can immediately proceed to Distribution with that family pre-selected using a masked CNIC (`42101-*******-1`) and without exposing the raw CNIC in the browser address bar.
+- U10: Unserved `eligible` families on the Families screen offer a direct shortcut to open Distribution with their family pre-selected using a masked CNIC (`42101-*******-1`) and without exposing the raw CNIC in the URL.
 - U11: The Stock screen calculates and displays how many complete `Small` packages and `Large` packages can be assembled from current stock (limited by the scarcest item).
 
 ## 4. Acceptance criteria
@@ -41,3 +41,4 @@ When a family falls in the `review` range (Rs 8,001 to Rs 12,000 per person), vo
 
 ## 8. Change log
 - v1 (2026-12-13): first version
+- v2 (2026-12-14): pass selected family from Review Queue and Families to Distribution via sessionStorage instead of raw CNIC query params so full CNIC never appears in URL or screen
